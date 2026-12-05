@@ -1,0 +1,14 @@
+# A-role data draft; the group has not frozen this configuration.
+schema_version: "1.0"
+parser_version: "9.9.1"
+seed: 20261128
+source_files: [erk5.abc, erk10.abc, erk20.abc, boehme10.abc]
+pitch_min: 48
+pitch_max: 84
+bars: 4
+steps_per_quarter: 4
+meter: "4/4"
+target_groups: 120
+min_test_groups: 10
+default_tempo_bpm: 100.0
+out: data

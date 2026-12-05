@@ -1,0 +1,10 @@
+PYTHONPATH=src:<pinned-dependencies> python -m pytest -q tests/test_encoding.py tests/test_data_split.py
+PYTHONPATH=src:<pinned-dependencies> python -m melody_diffusion.data.prepare --config configs/data.yaml --out <fresh-a-private-final>
+PYTHONPATH=src:<pinned-dependencies> python -m melody_diffusion.data.audit --dataset <fresh-a-private-final>/processed/clips.jsonl --split <fresh-a-private-final>/splits/split_v1.json --out <fresh-a-private-final>/audits
+PYTHONPATH=src:<pinned-dependencies> python -m melody_diffusion.data.review --data-dir <fresh-a-private-final>
+PYTHONPATH=src:<pinned-dependencies> python -m melody_diffusion.data.prepare --config configs/data.yaml --out <fresh-a-private-replay>
+PYTHONPATH=src:<pinned-dependencies> python -m melody_diffusion.data.audit --dataset <fresh-a-private-replay>/processed/clips.jsonl --split <fresh-a-private-replay>/splits/split_v1.json --out <fresh-a-private-replay>/audits
+PYTHONPATH=src:<pinned-dependencies> python -m melody_diffusion.data.review --data-dir <fresh-a-private-replay>
+diff -qr <fresh-a-private-final> <fresh-a-private-replay>
+python -m zipfile -t Music-A-Handoff.zip
+# 从 ZIP 解包至新目录，再运行上述 pytest、prepare、audit、review，核对数据哈希。

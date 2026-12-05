@@ -1,0 +1,40 @@
+{
+  "checked_clip_count": 299,
+  "cross_partition": {
+    "clips": 0,
+    "groups": 0,
+    "pieces": 0,
+    "rich_relative_equal": 0,
+    "token_exact": 0
+  },
+  "dataset_sha256": "cb456abd8634a0ddf6876091ebed807c38c0ded768a7f0fd5f064b195fa9a6af",
+  "flags": {
+    "source_pickup_omitted": 237,
+    "tempo_defaulted": 299
+  },
+  "limits": [
+    "Only confirmed group identifiers and exact fingerprints are certified.",
+    "Distant or unflagged near variants may exist."
+  ],
+  "manual_score_audio_review": "pending",
+  "script_checks": "passed",
+  "sizes": {
+    "test": {
+      "clips": 51,
+      "groups": 18,
+      "pieces": 18
+    },
+    "train": {
+      "clips": 207,
+      "groups": 84,
+      "pieces": 84
+    },
+    "validation": {
+      "clips": 41,
+      "groups": 18,
+      "pieces": 18
+    }
+  },
+  "status": "draft_not_frozen",
+  "vocabulary_sha256": "0027dea41cea0eb50349cec2827cf379365f4f7bf18961d1b48977cdd6c8faa2"
+}
