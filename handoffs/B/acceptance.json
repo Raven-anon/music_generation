@@ -1,0 +1,86 @@
+{
+  "schema_version": "1.0",
+  "role": "B",
+  "status": "ready_for_review",
+  "runtime": {
+    "python": "3.12.7",
+    "numpy": "1.26.4",
+    "pyyaml": "6.0.1",
+    "matplotlib": "3.9.2",
+    "pytest": "7.4.4",
+    "pytorch": null,
+    "device": "cpu",
+    "rng": "explicit NumPy PCG64; no global RNG",
+    "determinism": "seeded same-device CPU sampling"
+  },
+  "tests": {
+    "passed": 21,
+    "skipped": 1,
+    "failed": 0,
+    "skip_reason": "PyTorch is unavailable in the local environment"
+  },
+  "matrix_and_toy_checks": {
+    "candidate_k37": {
+      "passed": true,
+      "report": "artifacts/processes/candidate_k37/validation.json",
+      "max_terminal_tv": {
+        "uniform": 8.94249951866044e-15,
+        "local": 0.007570595177453057
+      },
+      "numerical_checks": 26
+    },
+    "synthetic_k5": {
+      "passed": true,
+      "report": "artifacts/processes/synthetic_k5/validation.json",
+      "max_terminal_tv": {
+        "uniform": 9.43689570931383e-16,
+        "local": 3.1649570002151295e-06
+      },
+      "numerical_checks": 26
+    }
+  },
+  "synthetic_forward_checks": {
+    "validation": {
+      "clips": 3,
+      "sample_rows": 108,
+      "summary_rows": 48,
+      "timepoints": [
+        0,
+        4,
+        10,
+        18,
+        32,
+        350
+      ],
+      "seeds": [
+        101,
+        102,
+        103
+      ],
+      "t0_all_zero": true,
+      "output_hashes_match": true
+    },
+    "test": {
+      "clips": 3,
+      "sample_rows": 108,
+      "summary_rows": 48,
+      "timepoints": [
+        0,
+        4,
+        10,
+        18,
+        32,
+        350
+      ],
+      "seeds": [
+        101,
+        102,
+        103
+      ],
+      "t0_all_zero": true,
+      "output_hashes_match": true
+    }
+  },
+  "blocked_formal_forward": "Awaiting member A's frozen vocabulary, clips and grouped split.",
+  "log": "handoffs/B/acceptance.log"
+}

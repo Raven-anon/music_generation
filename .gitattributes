@@ -1,0 +1,9 @@
+# Preserve the bytes covered by the B handoff and experiment SHA-256 manifests.
+configs/process_uniform.yaml -text
+configs/process_local.yaml -text
+artifacts/processes/** -text
+handoffs/B/** -text
+src/melody_diffusion/processes/** -text
+tests/test_forward_inputs.py -text
+tests/test_processes.py -text
+tests/test_reverse_posterior.py -text

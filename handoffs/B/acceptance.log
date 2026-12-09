@@ -1,0 +1,28 @@
+python -c import platform,numpy,yaml,matplotlib,pytest; print(dict(python=platform.python_version(),numpy=numpy.__version__,pyyaml=yaml.__version__,matplotlib=matplotlib.__version__,pytest=pytest.__version__,device='CPU'))
+{'python': '3.12.7', 'numpy': '1.26.4', 'pyyaml': '6.0.1', 'matplotlib': '3.9.2', 'pytest': '7.4.4', 'device': 'CPU'}
+python -m pytest -q -p no:cacheprovider -rs tests/test_processes.py tests/test_reverse_posterior.py tests/test_forward_inputs.py
+..........s...........                                                   [100%]
+=========================== short test summary info ===========================
+SKIPPED [1] tests\test_processes.py:99: could not import 'torch': No module named 'torch'
+21 passed, 1 skipped in 0.68s
+python -m melody_diffusion.processes.calibrate --uniform-config configs/process_uniform.yaml --local-config configs/process_local.yaml --vocab handoffs/B/fixtures/vocabulary_candidate_k37.json --out artifacts/processes/candidate_k37/schedule_calibration.csv --steps 100 200 300 350
+First passing shared T from the tested candidates: 350
+python -m melody_diffusion.processes.build --config configs/process_uniform.yaml --vocab handoffs/B/fixtures/vocabulary_candidate_k37.json --out artifacts/processes/candidate_k37/uniform
+uniform: K=37, T=350, max terminal TV=8.9424995e-15
+python -m melody_diffusion.processes.build --config configs/process_local.yaml --vocab handoffs/B/fixtures/vocabulary_candidate_k37.json --out artifacts/processes/candidate_k37/local
+local: K=37, T=350, max terminal TV=0.0075705952
+python -m melody_diffusion.processes.validate --root artifacts/processes/candidate_k37 --out artifacts/processes/candidate_k37/validation.json
+Both mechanisms passed matrix and toy sampling/posterior checks.
+python -m melody_diffusion.processes.build --config configs/process_uniform.yaml --vocab handoffs/B/fixtures/vocabulary_synthetic.json --out artifacts/processes/synthetic_k5/uniform
+uniform: K=5, T=350, max terminal TV=9.4368957e-16
+python -m melody_diffusion.processes.build --config configs/process_local.yaml --vocab handoffs/B/fixtures/vocabulary_synthetic.json --out artifacts/processes/synthetic_k5/local
+local: K=5, T=350, max terminal TV=3.164957e-06
+python -m melody_diffusion.processes.validate --root artifacts/processes/synthetic_k5 --out artifacts/processes/synthetic_k5/validation.json
+Both mechanisms passed matrix and toy sampling/posterior checks.
+python -m melody_diffusion.processes.forward --root artifacts/processes/synthetic_k5 --dataset handoffs/B/fixtures/clips_synthetic.jsonl --split handoffs/B/fixtures/split_synthetic.json --stage calibrate --calibration artifacts/processes/synthetic_k5/validation_forward/calibration.json --out artifacts/processes/synthetic_k5/validation_forward --synthetic
+validation: 3 clips, 108 seeded samples, levels [0, 4, 10, 18, 32, 350]
+python -m melody_diffusion.processes.forward --root artifacts/processes/synthetic_k5 --dataset handoffs/B/fixtures/clips_synthetic.jsonl --split handoffs/B/fixtures/split_synthetic.json --stage test --calibration artifacts/processes/synthetic_k5/validation_forward/calibration.json --out artifacts/processes/synthetic_k5/test_forward --synthetic
+test: 3 clips, 108 seeded samples, levels [0, 4, 10, 18, 32, 350]
+python handoffs/B/example.py
+uniform: t=10, noisy=[25, 1, 4, 0, 5, 1], reverse shape=(3, 37), terminal sample=[15, 1, 9, 0, 16, 1]
+local: t=10, noisy=[2, 1, 4, 0, 5, 1], reverse shape=(3, 37), terminal sample=[2, 1, 11, 0, 24, 1]
