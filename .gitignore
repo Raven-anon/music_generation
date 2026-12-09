@@ -1,0 +1,17 @@
+# 不提交的东西：本地环境、复现出来的数据、待人工核查的乐谱/音频预览
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.swiftcache/
+
+# A 的数据草案与复现产物：含原曲与 token，按来源许可不得推入公开仓库
+data/
+data_a_check/
+preview_A_review/
+
+# 实验产物
+runs/
+results/
+*.pt
+*.ckpt
