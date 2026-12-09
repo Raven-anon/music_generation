@@ -2,7 +2,7 @@
   "schema_version": "1.0",
   "role": "C",
   "status": "ready_for_review",
-  "files": [
+  "git_files": [
     {
       "path": ".gitignore",
       "bytes": 258,
@@ -40,8 +40,8 @@
     },
     {
       "path": "src/melody_diffusion/models/process_adapter.py",
-      "bytes": 10980,
-      "sha256": "943787cddf2e9f4d06cb4946b78504904ed1590051a03175de09bcfcb4629d35"
+      "bytes": 11129,
+      "sha256": "93b2af707f892f0bd166ee5b916ce70662b3a9c4577cb6a959b8980b5d35f858"
     },
     {
       "path": "src/melody_diffusion/train.py",
@@ -65,33 +65,90 @@
     },
     {
       "path": "handoffs/C/README.md",
-      "bytes": 3848,
-      "sha256": "1b4ac51d8d05a7a0d4aad9ae17870cdeab086b3ba0ee286850b8fe5a7beaf1c3"
+      "bytes": 4611,
+      "sha256": "3c907c705d0ec8e771ada753981ab9c1dbd9aa0c4170b09520bc412aac61bd7e"
     },
     {
       "path": "handoffs/C/commands.txt",
-      "bytes": 1883,
-      "sha256": "67a08d836b8e2947fb34bdd443edc79f0c293579392f04946c0059455b860bb0"
+      "bytes": 1334,
+      "sha256": "99cf508d369f50c4fd079ff0231a81f385897632fb81fd74743596fc9983a4c2"
     },
     {
       "path": "handoffs/C/acceptance.json",
-      "bytes": 2144,
-      "sha256": "424a78e039d36d3202f2e642ba74762b16401c4b15fe98fd8fb41c9c8b555ace"
+      "bytes": 3150,
+      "sha256": "764b2c5643b5903df6303ddc27cf11b5b7ae5a2b4f035db46b022d72b4a42f8c"
     },
     {
       "path": "handoffs/C/known_issues.md",
-      "bytes": 1461,
-      "sha256": "fbf45232c4491f7b553a108a3981c7ad2c72e0cd138c998c20f920804070b5b5"
+      "bytes": 1641,
+      "sha256": "2547c128f45f475b92aa23143e2b6866e363a245938a58b06965ab6e961b313a"
     },
     {
       "path": "handoffs/C/report_notes.md",
-      "bytes": 1948,
-      "sha256": "291e41e5f279d084a45b4314874b677a7aae13c641e13cdd9431c59196f0ab36"
+      "bytes": 2423,
+      "sha256": "bb86b745afaeb478e9868505ca929ab36c77cea7dab29777af0190859ec44cd8"
     },
     {
       "path": "handoffs/C/requirements-c.txt",
       "bytes": 698,
       "sha256": "a6704aba2978cc9cb657219fe573e735167ad0791aa5bea882425368c1efa79e"
+    },
+    {
+      "path": "handoffs/C/loss_curves.png",
+      "bytes": 99980,
+      "sha256": "1c7fbe09594c88665c3f353691a3575ef96bbec9960ec70e716d6fbae4415c8e"
+    }
+  ],
+  "shared_run_artifacts_not_in_git": [
+    {
+      "path": "runs/uniform_seed17/best.pt",
+      "bytes": 6550189,
+      "sha256": "e79b01d3a11937292c1a14b536b7be1d204b0d377f67a93ced3da651fc9fe3d0"
+    },
+    {
+      "path": "runs/uniform_seed17/last.pt",
+      "bytes": 6550189,
+      "sha256": "818b7be662ed9a0962b2e1afca2c136bd3d34548e6f40ca4491f0d7db7f225d0"
+    },
+    {
+      "path": "runs/uniform_seed17/config_resolved.yaml",
+      "bytes": 890,
+      "sha256": "f8cb327c7e0770ad771766731f7dac7011fa6c1215edf7f8f818078e81824669"
+    },
+    {
+      "path": "runs/uniform_seed17/metrics.csv",
+      "bytes": 3210,
+      "sha256": "327cc14bf5c08441541d171b6022d0b184f3cb3d4efa9c382fb9362664b3753f"
+    },
+    {
+      "path": "runs/uniform_seed17/metadata.json",
+      "bytes": 1669,
+      "sha256": "ef67acbfa854c28e25bd1840255bee5b4ba7e4608eb9fa88ba205cce30672c66"
+    },
+    {
+      "path": "runs/local_seed17/best.pt",
+      "bytes": 6550189,
+      "sha256": "d8f0d42d66e821d02739e8756a7aa1f6c9dfd989049e956ce02c84feb26266c3"
+    },
+    {
+      "path": "runs/local_seed17/last.pt",
+      "bytes": 6550189,
+      "sha256": "c4129daf74b86a97245a5f12f33a52ac3f90f5d678ea5597363c0c8b635a593b"
+    },
+    {
+      "path": "runs/local_seed17/config_resolved.yaml",
+      "bytes": 884,
+      "sha256": "c5622ab7822ff86a04561bf62a14ad9b293425f7c19bcb7084de7495329de4a0"
+    },
+    {
+      "path": "runs/local_seed17/metrics.csv",
+      "bytes": 4667,
+      "sha256": "41f2b21f2115a6d659e120fee2a6927b63b8ddc91794a973c7a51e733ea78f4a"
+    },
+    {
+      "path": "runs/local_seed17/metadata.json",
+      "bytes": 1663,
+      "sha256": "85748a47cb052b18bb8df35642a7bf419c8c1ee8398a01ffabee91d517a1138f"
     }
   ]
 }

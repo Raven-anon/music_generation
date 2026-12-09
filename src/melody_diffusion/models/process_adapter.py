@@ -225,7 +225,10 @@ def load_process(
 def get_terminal_prior(process: Any, K: int, device: torch.device) -> Tensor:
     """Extract terminal prior distribution over K pitch classes from a Process."""
     if hasattr(process, "terminal_prior") and process.terminal_prior is not None:
-        prior = torch.as_tensor(process.terminal_prior, dtype=torch.float32, device=device)
+        raw_prior = process.terminal_prior
+        if isinstance(raw_prior, np.ndarray):
+            raw_prior = np.array(raw_prior, dtype=np.float32, copy=True)
+        prior = torch.as_tensor(raw_prior, dtype=torch.float32, device=device)
     else:
         prior = torch.full((K,), 1.0 / K, dtype=torch.float32, device=device)
     prior = torch.clamp(prior, min=0.0)
