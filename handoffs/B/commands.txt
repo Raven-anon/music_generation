@@ -1,0 +1,11 @@
+python -m pytest -q -p no:cacheprovider -rs tests/test_processes.py tests/test_reverse_posterior.py tests/test_forward_inputs.py
+python -m melody_diffusion.processes.calibrate --uniform-config configs/process_uniform.yaml --local-config configs/process_local.yaml --vocab handoffs/B/fixtures/vocabulary_candidate_k37.json --out artifacts/processes/candidate_k37/schedule_calibration.csv --steps 100 200 300 350
+python -m melody_diffusion.processes.build --config configs/process_uniform.yaml --vocab handoffs/B/fixtures/vocabulary_candidate_k37.json --out artifacts/processes/candidate_k37/uniform
+python -m melody_diffusion.processes.build --config configs/process_local.yaml --vocab handoffs/B/fixtures/vocabulary_candidate_k37.json --out artifacts/processes/candidate_k37/local
+python -m melody_diffusion.processes.validate --root artifacts/processes/candidate_k37 --out artifacts/processes/candidate_k37/validation.json
+python -m melody_diffusion.processes.build --config configs/process_uniform.yaml --vocab handoffs/B/fixtures/vocabulary_synthetic.json --out artifacts/processes/synthetic_k5/uniform
+python -m melody_diffusion.processes.build --config configs/process_local.yaml --vocab handoffs/B/fixtures/vocabulary_synthetic.json --out artifacts/processes/synthetic_k5/local
+python -m melody_diffusion.processes.validate --root artifacts/processes/synthetic_k5 --out artifacts/processes/synthetic_k5/validation.json
+python -m melody_diffusion.processes.forward --root artifacts/processes/synthetic_k5 --dataset handoffs/B/fixtures/clips_synthetic.jsonl --split handoffs/B/fixtures/split_synthetic.json --stage calibrate --calibration artifacts/processes/synthetic_k5/validation_forward/calibration.json --out artifacts/processes/synthetic_k5/validation_forward --synthetic
+python -m melody_diffusion.processes.forward --root artifacts/processes/synthetic_k5 --dataset handoffs/B/fixtures/clips_synthetic.jsonl --split handoffs/B/fixtures/split_synthetic.json --stage test --calibration artifacts/processes/synthetic_k5/validation_forward/calibration.json --out artifacts/processes/synthetic_k5/test_forward --synthetic
+python handoffs/B/example.py

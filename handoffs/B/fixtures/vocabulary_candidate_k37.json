@@ -1,0 +1,9 @@
+{
+  "schema_version": "1.0",
+  "pitch_min": 48,
+  "pitch_max": 84,
+  "K": 37,
+  "REST": 0,
+  "HOLD": 1,
+  "provisional": true
+}
