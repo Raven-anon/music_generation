@@ -1,0 +1,58 @@
+{
+  "schema_version": "1.0",
+  "role": "C",
+  "code_status": "ready_for_review",
+  "formal_models_status": "blocked_pending_G1_G2",
+  "unit_tests": {
+    "command": "python -m pytest -v tests/test_encoding.py tests/test_data_split.py tests/test_model.py tests/test_sampling.py",
+    "total": 30,
+    "passed": 30,
+    "failed": 0,
+    "agent_a_tests": 18,
+    "agent_c_tests": 12
+  },
+  "verified_checks": {
+    "output_shape_B_64_K": "passed",
+    "bidirectional_non_causal_attention": "passed",
+    "onset_only_loss_zero_non_onset_grad": "passed",
+    "rest_hold_invariance_in_corruption_and_sampling": "passed",
+    "same_device_same_seed_reproducibility": "passed",
+    "t0_identity_sampling": "passed",
+    "generation_strips_template_original_pitches": "passed",
+    "standalone_checkpoint_reload_and_manifest_cli": "passed",
+    "no_silent_overwrite_and_completed_run_skip": "passed",
+    "agent_a_load_split_and_sha256_verification": "passed"
+  },
+  "smoke_runs": {
+    "uniform_seed17_smoke": {
+      "status": "completed",
+      "device": "cpu",
+      "process_source": "mock_placeholder_not_frozen",
+      "data_status": "draft_not_frozen",
+      "dataset_sha256": "cb456abd8634a0ddf6876091ebed807c38c0ded768a7f0fd5f064b195fa9a6af",
+      "parameter_count": 543141,
+      "epochs": 30,
+      "global_steps": 60,
+      "train_loss_start": 3.753303,
+      "train_loss_end": 2.534207,
+      "total_time_sec": 10.431,
+      "best_checkpoint_sha256": "5b41f7778b4b314fd31cc2824b5f38feb91db5193cc75a71ec9a5ac00956df22",
+      "sample_cli_ok": 2
+    },
+    "local_seed17_smoke": {
+      "status": "completed",
+      "device": "cpu",
+      "process_source": "mock_placeholder_not_frozen",
+      "data_status": "draft_not_frozen",
+      "dataset_sha256": "cb456abd8634a0ddf6876091ebed807c38c0ded768a7f0fd5f064b195fa9a6af",
+      "parameter_count": 543141,
+      "epochs": 30,
+      "global_steps": 60,
+      "train_loss_start": 3.771956,
+      "train_loss_end": 2.455378,
+      "total_time_sec": 10.2906,
+      "best_checkpoint_sha256": "5e695c1be223fea108faa0114364aa47d9a0e2cb4a94e86b906dd4c41a2671fb",
+      "sample_cli_ok": 2
+    }
+  }
+}

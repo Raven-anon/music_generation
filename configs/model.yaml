@@ -1,0 +1,10 @@
+schema_version: "1.0"
+architecture: "transformer_encoder"
+num_pitch_classes: 37   # K = pitch_max - pitch_min + 1 (MIDI 48..84)
+seq_len: 64             # L = 4 bars * 4 beats * 4 steps_per_quarter
+d_model: 128
+nhead: 4
+num_layers: 2
+dim_feedforward: 512
+dropout: 0.1
+max_timesteps: 1000     # Upper bound for timestep embedding table (supports T <= 1000)

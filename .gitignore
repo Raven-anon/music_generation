@@ -1,0 +1,16 @@
+# Virtual environments and Python caches
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+build/
+dist/
+
+# Large artifacts, raw music data, weights, and generated outputs (do not commit to Git)
+data/
+runs/
+results/
+artifacts/
+deliverables/

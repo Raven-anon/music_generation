@@ -1,0 +1,97 @@
+{
+  "schema_version": "1.0",
+  "role": "C",
+  "status": "ready_for_review",
+  "files": [
+    {
+      "path": ".gitignore",
+      "bytes": 258,
+      "sha256": "150184d28ca4899f76cf7f41db51df5872aeb0a641bf7c3791ed88711a7149f0"
+    },
+    {
+      "path": "pyproject.toml",
+      "bytes": 625,
+      "sha256": "2b19884a4cdea5166dda1dbd4aa2173d1f01ed29098fd972817cbe5061f2fcd7"
+    },
+    {
+      "path": "configs/model.yaml",
+      "bytes": 355,
+      "sha256": "09388f1a15c93d2a0895c4ff9de5d3db6478ea5c224ba07e70fdf35983bc9b83"
+    },
+    {
+      "path": "configs/train.yaml",
+      "bytes": 600,
+      "sha256": "cab5ed341149c7f3319fb8272086c2d93406ec97beaffe1bdeab76ab78828462"
+    },
+    {
+      "path": "src/melody_diffusion/__init__.py",
+      "bytes": 114,
+      "sha256": "4b183a731df2a4b0cade69cce90c1d269c091c9e9ab6b294fffcf79df4e077c7"
+    },
+    {
+      "path": "src/melody_diffusion/models/__init__.py",
+      "bytes": 155,
+      "sha256": "8d811719fa67d36a13c37e2d9110f566d83f6a61420acc3e6068589ad061fd15"
+    },
+    {
+      "path": "src/melody_diffusion/models/denoiser.py",
+      "bytes": 5861,
+      "sha256": "fda53bb29b21c29098ace076d82c58e0022749030deb2410e009ff77486957c0"
+    },
+    {
+      "path": "src/melody_diffusion/models/process_adapter.py",
+      "bytes": 10980,
+      "sha256": "943787cddf2e9f4d06cb4946b78504904ed1590051a03175de09bcfcb4629d35"
+    },
+    {
+      "path": "src/melody_diffusion/train.py",
+      "bytes": 27953,
+      "sha256": "e0307d2c4903ed60579e8f562566f03e0e996299423d9c720ebe77f3a9138c85"
+    },
+    {
+      "path": "src/melody_diffusion/sample.py",
+      "bytes": 10007,
+      "sha256": "bbcfe255fa973e7f81335049306ee5bde4d50139d57343a8107009a7bcf3ba03"
+    },
+    {
+      "path": "tests/test_model.py",
+      "bytes": 6629,
+      "sha256": "2c2ffc4330de700d1c6f39c77dd4d91bd5e3db32b14e656fc3284a4925c17493"
+    },
+    {
+      "path": "tests/test_sampling.py",
+      "bytes": 6632,
+      "sha256": "aea19c4561c83cd695023ef8e565054bc6c57a3cfe7da41ba555e34eb57fde92"
+    },
+    {
+      "path": "handoffs/C/README.md",
+      "bytes": 3848,
+      "sha256": "1b4ac51d8d05a7a0d4aad9ae17870cdeab086b3ba0ee286850b8fe5a7beaf1c3"
+    },
+    {
+      "path": "handoffs/C/commands.txt",
+      "bytes": 1883,
+      "sha256": "67a08d836b8e2947fb34bdd443edc79f0c293579392f04946c0059455b860bb0"
+    },
+    {
+      "path": "handoffs/C/acceptance.json",
+      "bytes": 2144,
+      "sha256": "424a78e039d36d3202f2e642ba74762b16401c4b15fe98fd8fb41c9c8b555ace"
+    },
+    {
+      "path": "handoffs/C/known_issues.md",
+      "bytes": 1461,
+      "sha256": "fbf45232c4491f7b553a108a3981c7ad2c72e0cd138c998c20f920804070b5b5"
+    },
+    {
+      "path": "handoffs/C/report_notes.md",
+      "bytes": 1948,
+      "sha256": "291e41e5f279d084a45b4314874b677a7aae13c641e13cdd9431c59196f0ab36"
+    },
+    {
+      "path": "handoffs/C/requirements-c.txt",
+      "bytes": 698,
+      "sha256": "a6704aba2978cc9cb657219fe573e735167ad0791aa5bea882425368c1efa79e"
+    }
+  ]
+}

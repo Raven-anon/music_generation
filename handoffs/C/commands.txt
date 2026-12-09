@@ -1,0 +1,15 @@
+# 已实际成功执行的命令（2026-12-06，Python 3.14.7 / Windows / torch 2.15.0+cpu）
+.\.venv\Scripts\python.exe -m pip install -e ".[dev]"
+.\.venv\Scripts\python.exe -m pytest -v tests/test_encoding.py tests/test_data_split.py tests/test_model.py tests/test_sampling.py
+.\.venv\Scripts\python.exe -m melody_diffusion.data.prepare --config configs/data.yaml
+.\.venv\Scripts\python.exe -m melody_diffusion.data.audit --dataset data/processed/clips.jsonl --split data/splits/split_v1.json --out data/audits
+.\.venv\Scripts\python.exe -m melody_diffusion.train --config configs/train.yaml --process uniform --seed 17 --device cpu --smoke --allow-mock-process
+.\.venv\Scripts\python.exe -m melody_diffusion.train --config configs/train.yaml --process local --seed 17 --device cpu --smoke --allow-mock-process
+.\.venv\Scripts\python.exe -m melody_diffusion.sample --checkpoint runs/uniform_seed17_smoke/best.pt --manifest results/inputs/smoke_manifest.jsonl --out results/predictions/uniform_seed17_smoke.jsonl --device cpu --allow-mock-process
+.\.venv\Scripts\python.exe -m melody_diffusion.sample --checkpoint runs/local_seed17_smoke/best.pt --manifest results/inputs/smoke_manifest.jsonl --out results/predictions/local_seed17_smoke.jsonl --device cpu --allow-mock-process
+
+# 待执行命令（需等待 G1 数据冻结与 G2 Agent B 过程冻结后运行）
+# python -m melody_diffusion.train --config configs/train.yaml --process uniform --seed 17
+# python -m melody_diffusion.train --config configs/train.yaml --process local --seed 17
+# python -m melody_diffusion.sample --checkpoint runs/uniform_seed17/best.pt --manifest results/inputs/reconstruction.jsonl --out results/predictions/uniform_seed17.jsonl
+# python -m melody_diffusion.sample --checkpoint runs/local_seed17/best.pt --manifest results/inputs/reconstruction.jsonl --out results/predictions/local_seed17.jsonl
