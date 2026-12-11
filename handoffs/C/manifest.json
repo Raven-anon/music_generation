@@ -65,8 +65,13 @@
     },
     {
       "path": "handoffs/C/README.md",
-      "bytes": 5133,
-      "sha256": "a9afd838e1cd1c6fd25a1499b91ea578576f1e19d4086e542ea3f00b7871cfc6"
+      "bytes": 5443,
+      "sha256": "cc557eaa0cf96fcdc0461ef8e42e0e83a57b38eb0a50dbc8728ea2c93206ac0f"
+    },
+    {
+      "path": "handoffs/C/FOR_D.md",
+      "bytes": 9120,
+      "sha256": "8014b690a4f6cae13fdd56856740e04328db1186d5339d9526205760e566074a"
     },
     {
       "path": "handoffs/C/commands.txt",
