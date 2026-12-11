@@ -1,0 +1,37 @@
+# D 角色实验配置（草案，冻结前可改；冻结后改动必须升版本并重跑）
+schema_version: "1.0"
+
+dataset_path: data/processed/clips.jsonl
+split_path: data/splits/split_v1.json
+vocabulary_path: data/processed/vocabulary.json
+process_root: artifacts/processes/candidate_k37
+
+checkpoints:
+  uniform:
+    path: runs/uniform_seed17/best.pt
+  local:
+    path: runs/local_seed17/best.pt
+
+out_dir: results/experiments
+
+# 任务书 C1：6 个覆盖轻到重的噪声档位；不加噪的检查点（t=0）由程序自动加入
+levels: [4, 10, 25, 50, 100, 350]
+
+# 任务书 C2：平滑窗口只在验证集选，候选半窗
+baseline_window_grid: [0, 1, 2, 3, 4]
+
+# 门槛 1 用训练集前若干段检查 t=0 复制能力
+gate_train_clips: 40
+
+# smoke 用于打通流程与自查，数字不能进报告；full 才是正式规模
+profiles:
+  smoke:
+    n_test_clips: 8
+    forward_seeds: [0]
+    sample_seeds: [0]
+    generation_clips: 2
+  full:
+    n_test_clips: 51
+    forward_seeds: [0, 1, 2]
+    sample_seeds: [0, 1, 2]
+    generation_clips: 30

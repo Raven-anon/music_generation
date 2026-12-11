@@ -1,0 +1,27 @@
+# 环境（项目已提供 pyproject.toml；未安装时用 PYTHONPATH=src 代替）
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install -e ".[dev]"
+
+# 1) 数据：从 music21 自带曲库重建，哈希应与 handoffs/A/acceptance.json 完全一致
+python -m melody_diffusion.data.prepare --config configs/data.yaml
+python -m melody_diffusion.data.audit --dataset data/processed/clips.jsonl --split data/splits/split_v1.json --out data/audits
+
+# 2) 权重：大文件不进 Git，需本地重训（CPU 上各约 20–150 秒）
+python -m melody_diffusion.train --config configs/train.yaml --process uniform --seed 17 --device cpu
+python -m melody_diffusion.train --config configs/train.yaml --process local --seed 17 --device cpu
+
+# 3) 先跑 smoke 打通流程（数字不能进报告）
+python -m melody_diffusion.experiments.runner --config configs/experiments.yaml --profile smoke
+
+# 4) 正式规模（51 片段 × 7 档 × 4 组 × 3 前向种子 × 3 采样种子）
+python -m melody_diffusion.experiments.runner --config configs/experiments.yaml --profile full
+
+# 5) 只重画图，不重跑采样
+python -m melody_diffusion.experiments.runner --figures-only results/experiments/full
+
+# 6) 全部测试（A+B+C+D）
+python -m pytest -q tests
+
+# 未安装为包时的等价写法
+PYTHONPATH=src python -m melody_diffusion.experiments.runner --config configs/experiments.yaml --profile smoke
