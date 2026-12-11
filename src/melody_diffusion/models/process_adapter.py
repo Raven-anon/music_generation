@@ -245,8 +245,20 @@ def corrupt_onsets(
     """Corrupt ONLY onset positions in `tokens_0` using `process.corrupt`.
 
     Non-onset positions (REST=0, HOLD=1) are preserved identically.
-    Supports both PyTorch and NumPy implementations of `process.corrupt`.
+    Uses Agent B's vectorized `corrupt_tokens` when available, with a per-sample
+    fallback for mock or NumPy-only processes.
     """
+    if not getattr(process, "is_mock", False):
+        try:
+            from melody_diffusion.processes import Process as BProcess, corrupt_tokens
+
+            if isinstance(process, BProcess):
+                return corrupt_tokens(
+                    process, tokens_0, timesteps, generator, onset_mask=onset_mask
+                )
+        except ImportError:
+            pass
+
     tokens_t = tokens_0.clone()
     batch_size = tokens_0.shape[0]
     device = tokens_0.device

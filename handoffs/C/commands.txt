@@ -1,11 +1,10 @@
-# 已实际成功执行的命令（2026-12-10，Python 3.14.7 / Windows / torch 2.15.0+cpu）
+# 已实际成功执行的命令（2026-12-11，Python 3.14.7 / Windows / torch 2.15.0+cpu）
 .\.venv\Scripts\python.exe -m pip install -e ".[dev]"
 .\.venv\Scripts\python.exe -m melody_diffusion.data.prepare --config configs/data.yaml
 .\.venv\Scripts\python.exe -m melody_diffusion.data.audit --dataset data/processed/clips.jsonl --split data/splits/split_v1.json --out data/audits
-.\.venv\Scripts\python.exe -m pytest -v
-.\.venv\Scripts\python.exe -m melody_diffusion.train --config configs/train.yaml --process uniform --seed 17 --device cpu --smoke
-.\.venv\Scripts\python.exe -m melody_diffusion.train --config configs/train.yaml --process local --seed 17 --device cpu --smoke
 .\.venv\Scripts\python.exe -m melody_diffusion.train --config configs/train.yaml --process uniform --seed 17 --device cpu
 .\.venv\Scripts\python.exe -m melody_diffusion.train --config configs/train.yaml --process local --seed 17 --device cpu
-.\.venv\Scripts\python.exe -m melody_diffusion.sample --checkpoint runs/uniform_seed17/best.pt --manifest results/inputs/verify_uniform.jsonl --out results/predictions/uniform_seed17_verify.jsonl --device cpu
-.\.venv\Scripts\python.exe -m melody_diffusion.sample --checkpoint runs/local_seed17/best.pt --manifest results/inputs/verify_local.jsonl --out results/predictions/local_seed17_verify.jsonl --device cpu
+.\.venv\Scripts\python.exe -m pytest -v
+# 在隔离的 origin/d-experiments 临时工作树（修正 runner.py 第 597 行 light_t->levels[1]）运行以下两项验证：
+# python -m melody_diffusion.experiments.runner --config configs/experiments.yaml --profile smoke
+# python <scratch>/verify_d_full_batched.py  (调用 D 原生 score_prediction / summarise / acceptance_gates 对全部 51 片段全矩阵验证)

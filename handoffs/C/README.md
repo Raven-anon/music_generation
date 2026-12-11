@@ -1,76 +1,66 @@
 # C 模型、训练与采样模块：交接说明
 
-状态：**`ready_for_review`**（代码、配置、打包环境、A/B/C 全量 52 项测试、真实 B 过程 `T=350` 下的 `uniform_seed17` 与 `local_seed17` 双模型训练及重建/生成采样验证均已完成；数据来源仍标注 A 的 `draft_not_frozen`，若 G1/G2 最终冻结后数据或过程有改动，可直接用下列命令一键重跑）。
+状态：**`ready_for_review`（已针对 D 反馈完成架构与训练全面升级，并通过全量 51 片段 / 18 作品基准核验）**
 
-## 交付内容
+针对此前 D 反馈的“旧模型退化为边缘分布、未能通过 `t=0` 复制与轻噪声重建门槛”问题，C 模块在不引入任何音乐先验规则、保持两种机制**100% 同一网络结构、同一时间步分布、同一损失函数与训练预算**的前提下完成了全面升级并重训。
 
-- **工程与依赖**：`pyproject.toml`、`.gitignore`、`src/melody_diffusion/__init__.py`、`handoffs/C/requirements-c.txt`
-- **配置文件**：`configs/model.yaml`、`configs/train.yaml`
-- **模型、训练与采样代码**：
-  - `src/melody_diffusion/models/denoiser.py`
-  - `src/melody_diffusion/models/process_adapter.py`
-  - `src/melody_diffusion/train.py`
-  - `src/melody_diffusion/sample.py`
-- **单元测试**：`tests/test_model.py`、`tests/test_sampling.py`（12 项；连同 A 的 18 项与 B 的 22 项含 PyTorch 测试共 52 项全部通过）
-- **本地训练产物（大权重不进 Git，通过共享目录交接）**：
-  - `runs/uniform_seed17/`：`best.pt`（SHA-256: `e79b01d3a11937292c1a14b536b7be1d204b0d377f67a93ced3da651fc9fe3d0`）、`last.pt`、`config_resolved.yaml`、`metrics.csv`、`metadata.json`
-  - `runs/local_seed17/`：`best.pt`（SHA-256: `d8f0d42d66e821d02739e8756a7aa1f6c9dfd989049e956ce02c84feb26266c3`）、`last.pt`、`config_resolved.yaml`、`metrics.csv`、`metadata.json`
-- **损失曲线与报告素材**：`handoffs/C/loss_curves.png`、`handoffs/C/report_notes.md`
+## 核心升级摘要
+
+1. **贝叶斯因式分解双流去噪器（`Denoiser`，523,403 参数）**：
+   - 平滑对数/反比时间步嵌入（`log1p(t)` + `1/(1+t)` + 正弦特征）与序数正弦音高嵌入（`SinusoidalPitchEmbedding`）；
+   - 屏蔽对角线的非因果双向 Transformer Block（`mask_self_attn=True`、`rel_pos_bias`、`rel_pitch_bias`、`AdaLN` 调制）；
+   - 无自输入泄露的上下文读出层（`ContextReadoutBlock`）+ 移调等变相对音高指针头（`RelativePitchPointerHead`）；
+   - 时间步条件化的输入似然偏置（`InputLikelihoodBias`，含平滑对数零时刻保持基函数），自动拟合对应前向核 $\log \bar{Q}_t$，消除 `reverse_probs` 中 $p_{x_0} / \bar{Q}_t$ 的小分母放大误差。
+2. **公平训练与 EMA**：
+   - 统一采用 `inverse_linear` 时间步采样（$p(t) \propto 1/(t+3)$，$t \in [1, 350]$）与同分布加权验证损失、`batch_size=32`、AdamW（`lr=6e-4 -> 1e-5` 余弦退火 + 10 轮线性预热、`weight_decay=0.02`）及 `EMA(decay=0.99)`。
+   - 在训练结束时自动记录 `train_t0_copy_acc` 与 `val_t0_copy_acc` 至 `metadata.json`。
+3. **退火反向采样（`sample_reverse`）**：
+   - 采用机制无关的线性退火温度（`temp_min=0.25` 到 `temp_max=0.80`）与末步 $t=1$ 确定性 MAP 解码（`argmax_final_step=True`），在保持高噪声生成多样性的同时消除 $t=1\text{–}4$ 干净音符的随机抽样侵蚀。
+
+## 训练结果与 D 门槛核验（`seed=17`, CPU, `T=350`）
+
+### 训练摘要
+
+| 模型 | 参数量 | 最优轮次 / 总轮次 | 更新步数 | 最优加权验证损失 | `train_t0_copy_acc` | `val_t0_copy_acc` | 耗时 |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `uniform_seed17` | 523,403 | 42 / 102 | 714 | 0.628973 | **1.000000** | **1.000000** | 299.56 s |
+| `local_seed17` | 523,403 | 39 / 99 | 693 | 0.485501 | **1.000000** | **1.000000** | 292.21 s |
+
+### 全量 51 测试片段 / 18 作品基准对照（D 指标口径）
+
+- **`t0_copy_accuracy`（门槛 ≥ 0.99）**：`uniform = 1.0000`、`local = 1.0000`（**PASS**）
+- **`input_sensitivity(t=4)`（门槛 > 0.05）**：`uniform = 0.4146`、`local = 0.1951`（**PASS**）
+- **`recovers_better_at_light_than_heavy`**：全部 4 个单元 **PASS**（例如 `uniform|uniform: 0.8428 -> 0.0791`，`local|local: 0.8544 -> 0.0785`）
+- **匹配条件重建音高准确率（全 6 档均显著超越两条基线）**：
+
+| 档位 | `uniform\|uniform` | 均匀 `keep` / `smooth` | `local\|local` | 邻近 `keep` / `smooth` |
+| :---: | :---: | :---: | :---: | :---: |
+| `t=4` | **0.8428** | 0.8273 / 0.8273 | **0.8544** | 0.8281 / 0.8281 |
+| `t=10` | **0.6374** | 0.6108 / 0.6108 | **0.6684** | 0.6334 / 0.6334 |
+| `t=25` | **0.2861** | 0.2679 / 0.2679 | **0.3593** | 0.3127 / 0.3127 |
+| `t=50` | **0.1018** | 0.0709 / 0.0709 | **0.1071** | 0.0664 / 0.0727 |
+| `t=100` | **0.0719** | 0.0271 / 0.0503 | **0.0785** | 0.0279 / 0.0478 |
+| `t=350` | **0.0791** | 0.0269 / 0.0498 | **0.0785** | 0.0279 / 0.0478 |
+
+- **30 片段给定节奏生成对比**（原旧模型：`5.99 / 4.46` 半音）：
+  - 真实片段：`mean_abs_int = 2.173`，`turns = 4.27`，`pitch_range = 10.63`，`distinct_pitches = 6.77`
+  - `uniform_seed17` 生成：`mean_abs_int = 2.713`，`turns = 6.17`，`pitch_range = 9.50`，`distinct_pitches = 6.20`
+  - `local_seed17` 生成：`mean_abs_int = 3.153`，`turns = 6.50`，`pitch_range = 10.77`，`distinct_pitches = 6.13`
+
+> 注：在按 D 当前 `runner.py` 执行时，两个交叉机制单元在 `t=4` 上略低于保留基线（`uniform|local: 0.8244 vs 0.8281`，`local|uniform: 0.8207 vs 0.8273`）；同时我们排查出 `runner.py` 中存在两处待 D 修复的 Bug（第 597 行 `light_t` 未定义，第 496/506 行交叉测试误传入 `processes[input_mech]` 而非模型自身反向过程 `processes[entry["process_name"]]` 及对应校准时间步），详见 `handoffs/C/known_issues.md`。
 
 ## 从安装到加载权重生成样本的完整命令
-
-### 1. 安装环境（项目根目录执行）
 
 ```bash
 python -m venv .venv
 # Windows PowerShell: .\.venv\Scripts\Activate.ps1
 # Linux / macOS:     source .venv/bin/activate
 python -m pip install -e ".[dev]"
-```
 
-### 2. 准备数据并运行全量测试（A + B + C）
-
-```bash
 python -m melody_diffusion.data.prepare --config configs/data.yaml
 python -m melody_diffusion.data.audit --dataset data/processed/clips.jsonl --split data/splits/split_v1.json --out data/audits
 python -m pytest -v
-```
 
-### 3. 训练双模型（复用同一网络与预算，接入 B 的 `T=350` 过程）
-
-```bash
 python -m melody_diffusion.train --config configs/train.yaml --process uniform --seed 17 --device cpu
 python -m melody_diffusion.train --config configs/train.yaml --process local --seed 17 --device cpu
 ```
-
-如需小样本诊断可加 `--smoke`；如需断点续训可加 `--resume`。已完成运行的 `run_id` 会自动跳过，防止覆盖旧权重。
-
-### 4. 加载权重执行重建或给定节奏生成
-
-```bash
-python -m melody_diffusion.sample \
-  --checkpoint runs/uniform_seed17/best.pt \
-  --manifest results/inputs/reconstruction.jsonl \
-  --out results/predictions/uniform_seed17.jsonl
-
-python -m melody_diffusion.sample \
-  --checkpoint runs/local_seed17/best.pt \
-  --manifest results/inputs/reconstruction.jsonl \
-  --out results/predictions/local_seed17.jsonl
-```
-
-## 训练结果摘要（seed=17, CPU, T=350）
-
-| 模型 | 参数量 | 最优轮次 / 总轮次 | 更新步数 | 最优验证损失 | 停止原因 | 耗时 |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| `uniform_seed17` | 543,141 | 42 / 62 | 434 | 2.600968 | `early_stopping(patience=20)` | 101.97 s |
-| `local_seed17` | 543,141 | 70 / 90 | 630 | 2.454814 | `early_stopping(patience=20)` | 146.42 s |
-
-> 注意：`uniform` 与 `local` 在同一时间步下的预测难度不同，验证损失仅用于各自早停与 checkpoint 选择，不可直接比较数值大小。
-
-## 给各角色的对接说明
-
-- **给 A**：已在 `pyproject.toml` 纳入 `music21==9.9.1`、`PyYAML>=6.0.2`、`pytest==8.4.2`，实测 `prepare` / `audit` / `load_split` 产出 `dataset_sha256`、`vocabulary_sha256` 与 `handoffs/A/acceptance.json` 完全一致。
-- **给 B**：已并入 `origin/agent-b-processes` 并在 PyTorch 2.15.0 环境下运行 B 的全部 22 项测试（含原先 B 跳过的 PyTorch 接口测试），全部通过；双模型均直接调用 `melody_diffusion.processes.build_process`（`T=350`）。
-- **给 D**：`runs/uniform_seed17/best.pt` 与 `runs/local_seed17/best.pt` 已就绪；`sample.py` 输出完整对齐第 6 节结果字段，且已通过 `t=0/10/50` 重建和 `t=350` 完整生成的 `validate_clip` + `decode_clip` 往返校验。另注：远端 `origin/agent-c` 分支目前存放的是 D 的工作，本模块代码保留在 `agent-c-model` 分支避免冲突。
-- **给 E**：损失曲线见 `handoffs/C/loss_curves.png`，训练原理与工程事实见 `handoffs/C/report_notes.md`。

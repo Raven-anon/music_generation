@@ -36,6 +36,10 @@ def sample_reverse(
     tokens_t: Tensor,
     t_start: int,
     generator: torch.Generator,
+    *,
+    temp_min: float = 0.25,
+    temp_max: float = 0.80,
+    argmax_final_step: bool = True,
 ) -> Tensor:
     """Iteratively sample tokens_0 from tokens_t starting at step `t_start`.
 
@@ -45,12 +49,17 @@ def sample_reverse(
         tokens_t: Long tensor of shape [L] or [B, L] with REST=0, HOLD=1, onsets=2..K+1.
         t_start: Starting diffusion timestep (>= 0). When t_start == 0, returns input unchanged.
         generator: Explicit torch.Generator on the same device as `tokens_t`.
+        temp_min: Softmax temperature at t=1.
+        temp_max: Softmax temperature at t=T.
+        argmax_final_step: Whether to take deterministic MAP argmax at the final step t=1.
 
     Returns:
         tokens_0 tensor with the same shape and dtype as `tokens_t`.
     """
     if t_start < 0:
         raise ValueError(f"t_start must be >= 0, got {t_start}")
+    if temp_min <= 0 or temp_max <= 0:
+        raise ValueError("Temperatures must be positive")
 
     squeeze = tokens_t.ndim == 1
     if squeeze:
@@ -67,29 +76,29 @@ def sample_reverse(
     onset_mask = curr >= 2
     device = curr.device
     batch_size = curr.shape[0]
+    t_total = max(int(process.Q.shape[0] - 1) if hasattr(process, "Q") else int(t_start), int(t_start), 1)
 
     was_training = model.training
     model.eval()
     try:
         for t in range(int(t_start), 0, -1):
+            if not onset_mask.any():
+                break
+            tau = float(temp_min) + (float(temp_max) - float(temp_min)) * ((t - 1) / max(1, t_total - 1))
             t_tensor = torch.full((batch_size,), t, dtype=torch.long, device=device)
             logits = model(curr, t_tensor, onset_mask)  # [B, L, K]
-            p_x0_all = torch.softmax(logits, dim=-1)
+            p_x0_all = torch.softmax(logits / tau, dim=-1)
 
-            next_tokens = curr.clone()
-            for b in range(batch_size):
-                mask_b = onset_mask[b]
-                if not mask_b.any():
-                    continue
-                xt_pitch = curr[b, mask_b] - 2  # [N_onsets] in 0..K-1
-                p_x0_b = p_x0_all[b, mask_b]  # [N_onsets, K]
-                probs_prev = compute_reverse_probs(process, xt_pitch, p_x0_b, t)
+            xt_pitch = curr[onset_mask] - 2
+            p_x0_onsets = p_x0_all[onset_mask]
+            probs_prev = compute_reverse_probs(process, xt_pitch, p_x0_onsets, t)
+            if argmax_final_step and t == 1:
+                sampled_pitch = probs_prev.argmax(dim=-1)
+            else:
                 sampled_pitch = torch.multinomial(
                     probs_prev, num_samples=1, generator=generator
                 ).squeeze(-1)
-                next_tokens[b, mask_b] = sampled_pitch + 2
-
-            curr = next_tokens
+            curr[onset_mask] = sampled_pitch + 2
     finally:
         if was_training:
             model.train()
