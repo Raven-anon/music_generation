@@ -1,0 +1,154 @@
+{
+  "schema_version": "1.0",
+  "role": "C",
+  "status": "ready_for_review",
+  "git_files": [
+    {
+      "path": ".gitignore",
+      "bytes": 258,
+      "sha256": "150184d28ca4899f76cf7f41db51df5872aeb0a641bf7c3791ed88711a7149f0"
+    },
+    {
+      "path": "pyproject.toml",
+      "bytes": 625,
+      "sha256": "2b19884a4cdea5166dda1dbd4aa2173d1f01ed29098fd972817cbe5061f2fcd7"
+    },
+    {
+      "path": "configs/model.yaml",
+      "bytes": 355,
+      "sha256": "09388f1a15c93d2a0895c4ff9de5d3db6478ea5c224ba07e70fdf35983bc9b83"
+    },
+    {
+      "path": "configs/train.yaml",
+      "bytes": 600,
+      "sha256": "cab5ed341149c7f3319fb8272086c2d93406ec97beaffe1bdeab76ab78828462"
+    },
+    {
+      "path": "src/melody_diffusion/__init__.py",
+      "bytes": 114,
+      "sha256": "4b183a731df2a4b0cade69cce90c1d269c091c9e9ab6b294fffcf79df4e077c7"
+    },
+    {
+      "path": "src/melody_diffusion/models/__init__.py",
+      "bytes": 155,
+      "sha256": "8d811719fa67d36a13c37e2d9110f566d83f6a61420acc3e6068589ad061fd15"
+    },
+    {
+      "path": "src/melody_diffusion/models/denoiser.py",
+      "bytes": 5861,
+      "sha256": "fda53bb29b21c29098ace076d82c58e0022749030deb2410e009ff77486957c0"
+    },
+    {
+      "path": "src/melody_diffusion/models/process_adapter.py",
+      "bytes": 11129,
+      "sha256": "93b2af707f892f0bd166ee5b916ce70662b3a9c4577cb6a959b8980b5d35f858"
+    },
+    {
+      "path": "src/melody_diffusion/train.py",
+      "bytes": 27953,
+      "sha256": "e0307d2c4903ed60579e8f562566f03e0e996299423d9c720ebe77f3a9138c85"
+    },
+    {
+      "path": "src/melody_diffusion/sample.py",
+      "bytes": 10007,
+      "sha256": "bbcfe255fa973e7f81335049306ee5bde4d50139d57343a8107009a7bcf3ba03"
+    },
+    {
+      "path": "tests/test_model.py",
+      "bytes": 6629,
+      "sha256": "2c2ffc4330de700d1c6f39c77dd4d91bd5e3db32b14e656fc3284a4925c17493"
+    },
+    {
+      "path": "tests/test_sampling.py",
+      "bytes": 6632,
+      "sha256": "aea19c4561c83cd695023ef8e565054bc6c57a3cfe7da41ba555e34eb57fde92"
+    },
+    {
+      "path": "handoffs/C/README.md",
+      "bytes": 4611,
+      "sha256": "3c907c705d0ec8e771ada753981ab9c1dbd9aa0c4170b09520bc412aac61bd7e"
+    },
+    {
+      "path": "handoffs/C/commands.txt",
+      "bytes": 1334,
+      "sha256": "99cf508d369f50c4fd079ff0231a81f385897632fb81fd74743596fc9983a4c2"
+    },
+    {
+      "path": "handoffs/C/acceptance.json",
+      "bytes": 3150,
+      "sha256": "764b2c5643b5903df6303ddc27cf11b5b7ae5a2b4f035db46b022d72b4a42f8c"
+    },
+    {
+      "path": "handoffs/C/known_issues.md",
+      "bytes": 1641,
+      "sha256": "2547c128f45f475b92aa23143e2b6866e363a245938a58b06965ab6e961b313a"
+    },
+    {
+      "path": "handoffs/C/report_notes.md",
+      "bytes": 2423,
+      "sha256": "bb86b745afaeb478e9868505ca929ab36c77cea7dab29777af0190859ec44cd8"
+    },
+    {
+      "path": "handoffs/C/requirements-c.txt",
+      "bytes": 698,
+      "sha256": "a6704aba2978cc9cb657219fe573e735167ad0791aa5bea882425368c1efa79e"
+    },
+    {
+      "path": "handoffs/C/loss_curves.png",
+      "bytes": 99980,
+      "sha256": "1c7fbe09594c88665c3f353691a3575ef96bbec9960ec70e716d6fbae4415c8e"
+    }
+  ],
+  "shared_run_artifacts_not_in_git": [
+    {
+      "path": "runs/uniform_seed17/best.pt",
+      "bytes": 6550189,
+      "sha256": "e79b01d3a11937292c1a14b536b7be1d204b0d377f67a93ced3da651fc9fe3d0"
+    },
+    {
+      "path": "runs/uniform_seed17/last.pt",
+      "bytes": 6550189,
+      "sha256": "818b7be662ed9a0962b2e1afca2c136bd3d34548e6f40ca4491f0d7db7f225d0"
+    },
+    {
+      "path": "runs/uniform_seed17/config_resolved.yaml",
+      "bytes": 890,
+      "sha256": "f8cb327c7e0770ad771766731f7dac7011fa6c1215edf7f8f818078e81824669"
+    },
+    {
+      "path": "runs/uniform_seed17/metrics.csv",
+      "bytes": 3210,
+      "sha256": "327cc14bf5c08441541d171b6022d0b184f3cb3d4efa9c382fb9362664b3753f"
+    },
+    {
+      "path": "runs/uniform_seed17/metadata.json",
+      "bytes": 1669,
+      "sha256": "ef67acbfa854c28e25bd1840255bee5b4ba7e4608eb9fa88ba205cce30672c66"
+    },
+    {
+      "path": "runs/local_seed17/best.pt",
+      "bytes": 6550189,
+      "sha256": "d8f0d42d66e821d02739e8756a7aa1f6c9dfd989049e956ce02c84feb26266c3"
+    },
+    {
+      "path": "runs/local_seed17/last.pt",
+      "bytes": 6550189,
+      "sha256": "c4129daf74b86a97245a5f12f33a52ac3f90f5d678ea5597363c0c8b635a593b"
+    },
+    {
+      "path": "runs/local_seed17/config_resolved.yaml",
+      "bytes": 884,
+      "sha256": "c5622ab7822ff86a04561bf62a14ad9b293425f7c19bcb7084de7495329de4a0"
+    },
+    {
+      "path": "runs/local_seed17/metrics.csv",
+      "bytes": 4667,
+      "sha256": "41f2b21f2115a6d659e120fee2a6927b63b8ddc91794a973c7a51e733ea78f4a"
+    },
+    {
+      "path": "runs/local_seed17/metadata.json",
+      "bytes": 1663,
+      "sha256": "85748a47cb052b18bb8df35642a7bf419c8c1ee8398a01ffabee91d517a1138f"
+    }
+  ]
+}

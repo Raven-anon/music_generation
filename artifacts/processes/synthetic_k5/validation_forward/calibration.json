@@ -1,0 +1,39 @@
+{
+  "schema_version": "1.0",
+  "metric_version": "B-forward-1.0",
+  "synthetic": true,
+  "dataset_sha256": "8c6edb09aa3b98e9335b254ceb738bc68f28660ed04aaa4c4f6289ed0ba702c3",
+  "split_sha256": "2f72e8040b0a5d972949ca1dd9b997c9f139aa1a3e342a7b9dfb876ee59f8459",
+  "processes": {
+    "uniform": {
+      "config_sha256": "5a868221b02551b627146ca9d140d7f145647f020df3d1937bc2a04b1ad0069b",
+      "vocabulary_sha256": "6407c2cc26cd58bdec2f679879f49caf215867acc406b961eea97ba2b20b2571",
+      "matrices_sha256": "876d4e34fcb6fdde55f4fe945887b711c40e74c7bd23043b80ec34feafdc5d0a"
+    },
+    "local": {
+      "config_sha256": "9563ade0d0f3e722a9653b91c99d5f0b8d1095ab687b67d32e4664a388324c34",
+      "vocabulary_sha256": "6407c2cc26cd58bdec2f679879f49caf215867acc406b961eea97ba2b20b2571",
+      "matrices_sha256": "fb0ed2bd6de8b72170a57b3bf56d8f4594d93043324b64caa6fbf1895d82a809"
+    }
+  },
+  "level_source": "validation",
+  "timepoints": [
+    0,
+    4,
+    10,
+    18,
+    32,
+    350
+  ],
+  "seeds": [
+    101,
+    102,
+    103
+  ],
+  "matching_standard_deviations": [
+    0.12988365163804003,
+    0.30703284025397704
+  ],
+  "validation_clips": 3,
+  "validation_groups": 3
+}

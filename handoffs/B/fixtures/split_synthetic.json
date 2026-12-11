@@ -1,0 +1,43 @@
+{
+  "schema_version": "1.0",
+  "synthetic": true,
+  "seed": 20261128,
+  "splits": {
+    "train": {
+      "clip_ids": [
+        "synthetic_clip_1",
+        "synthetic_clip_2",
+        "synthetic_clip_3"
+      ],
+      "group_ids": [
+        "synthetic_group_1",
+        "synthetic_group_2",
+        "synthetic_group_3"
+      ]
+    },
+    "validation": {
+      "clip_ids": [
+        "synthetic_clip_4",
+        "synthetic_clip_5",
+        "synthetic_clip_6"
+      ],
+      "group_ids": [
+        "synthetic_group_4",
+        "synthetic_group_5",
+        "synthetic_group_6"
+      ]
+    },
+    "test": {
+      "clip_ids": [
+        "synthetic_clip_7",
+        "synthetic_clip_8",
+        "synthetic_clip_9"
+      ],
+      "group_ids": [
+        "synthetic_group_7",
+        "synthetic_group_8",
+        "synthetic_group_9"
+      ]
+    }
+  }
+}
