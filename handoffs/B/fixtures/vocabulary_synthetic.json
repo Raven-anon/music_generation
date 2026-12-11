@@ -1,0 +1,9 @@
+{
+  "schema_version": "1.0",
+  "pitch_min": 60,
+  "pitch_max": 64,
+  "K": 5,
+  "REST": 0,
+  "HOLD": 1,
+  "synthetic": true
+}

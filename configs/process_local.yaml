@@ -1,0 +1,7 @@
+schema_version: "1.0"
+mechanism: local
+T: 350
+beta_start: 0.05
+beta_end: 0.20
+epsilon: 0.10
+terminal_tv_max: 0.01

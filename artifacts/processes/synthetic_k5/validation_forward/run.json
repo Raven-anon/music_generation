@@ -1,0 +1,47 @@
+{
+  "schema_version": "1.0",
+  "metric_version": "B-forward-1.0",
+  "synthetic": true,
+  "dataset_sha256": "8c6edb09aa3b98e9335b254ceb738bc68f28660ed04aaa4c4f6289ed0ba702c3",
+  "split_sha256": "2f72e8040b0a5d972949ca1dd9b997c9f139aa1a3e342a7b9dfb876ee59f8459",
+  "processes": {
+    "uniform": {
+      "config_sha256": "5a868221b02551b627146ca9d140d7f145647f020df3d1937bc2a04b1ad0069b",
+      "vocabulary_sha256": "6407c2cc26cd58bdec2f679879f49caf215867acc406b961eea97ba2b20b2571",
+      "matrices_sha256": "876d4e34fcb6fdde55f4fe945887b711c40e74c7bd23043b80ec34feafdc5d0a"
+    },
+    "local": {
+      "config_sha256": "9563ade0d0f3e722a9653b91c99d5f0b8d1095ab687b67d32e4664a388324c34",
+      "vocabulary_sha256": "6407c2cc26cd58bdec2f679879f49caf215867acc406b961eea97ba2b20b2571",
+      "matrices_sha256": "fb0ed2bd6de8b72170a57b3bf56d8f4594d93043324b64caa6fbf1895d82a809"
+    }
+  },
+  "split": "validation",
+  "timepoints": [
+    0,
+    4,
+    10,
+    18,
+    32,
+    350
+  ],
+  "seeds": [
+    101,
+    102,
+    103
+  ],
+  "clips": 3,
+  "sample_rows": 108,
+  "calibration_sha256": "43eac0aa622c7e53238bbbb48f2380f9ec2f9b51d9fa52b7f71d2f41b3398b58",
+  "python": "3.12.7",
+  "numpy": "1.26.4",
+  "device": "cpu",
+  "rng": "NumPy default_rng (PCG64), seed plus clip ID hash",
+  "outputs": {
+    "sample_counts.csv": "1a694956d12f04056dc8e38de81c747a16f4bf77098558ab42f819ae9956d2bc",
+    "summary.csv": "177c58b67f1692e1e5fbf1a84838a6c5c280a14be94d47ae8d6a96856755a985",
+    "forward_damage.png": "081d6af75d302c684cec9ad2c6cb06f49f949b9d530f3f234e54e74b0caf9edc",
+    "level_mapping.csv": "15fa374bb847ceff2cbd9af4a4258e7735c3e3a77f03bf0fb267f90b2ca44e6d",
+    "expected_damage.csv": "46cf7f4e64aeb865fb9eae5a43014711685510e9cfaad23cfe99771305bbb71f"
+  }
+}

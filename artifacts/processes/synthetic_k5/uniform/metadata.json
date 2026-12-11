@@ -1,0 +1,24 @@
+{
+  "schema_version": "1.0",
+  "config": {
+    "mechanism": "uniform",
+    "T": 350,
+    "beta_start": 0.05,
+    "beta_end": 0.2,
+    "epsilon": 0.0,
+    "terminal_tv_max": 0.01,
+    "schema_version": "1.0"
+  },
+  "config_sha256": "5a868221b02551b627146ca9d140d7f145647f020df3d1937bc2a04b1ad0069b",
+  "vocabulary_sha256": "6407c2cc26cd58bdec2f679879f49caf215867acc406b961eea97ba2b20b2571",
+  "synthetic": true,
+  "provisional": false,
+  "pitch_min": 60,
+  "pitch_max": 64,
+  "K": 5,
+  "matrices_sha256": "876d4e34fcb6fdde55f4fe945887b711c40e74c7bd23043b80ec34feafdc5d0a",
+  "terminal_tv_max_observed": 9.43689570931383e-16,
+  "terminal_tv_worst_initial_midi": 60,
+  "convention": "Q[t, old_pitch_id, new_pitch_id]; Qbar[0] = Q[0] = identity",
+  "dtype": "float64"
+}
