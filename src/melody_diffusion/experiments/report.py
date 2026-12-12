@@ -183,6 +183,34 @@ def fig_generation(path, gen_rows):
     return path
 
 
+def fig_nn(path, rows):
+    """图6：生成结果与训练旋律的最大相似度分布，含真实片段参照。"""
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fig, ax = plt.subplots(figsize=(5, 3.2))
+    groups = [("real", "真实测试片段"), ("uniform", "均匀模型生成"), ("local", "邻近模型生成")]
+    data = []
+    labels = []
+    for key, label in groups:
+        vals = [r["dtw_similarity"] for r in rows
+                if r["group"] == key and r["dtw_similarity"] is not None]
+        if vals:
+            data.append(vals)
+            labels.append(f"{label}\n(n={len(vals)})")
+    if not data:
+        plt.close(fig)
+        return None
+    ax.boxplot(data, tick_labels=labels, showmeans=True)
+    ax.set_ylabel("与训练集的最大相似度")
+    ax.set_title("图6 生成结果与训练旋律的最近邻相似度")
+    ax.set_ylim(0, 1.02)
+    ax.grid(alpha=0.3, axis="y")
+    fig.tight_layout()
+    fig.savefig(path, dpi=160)
+    plt.close(fig)
+    return path
+
+
 def make_figures(out_dir, summaries, damage, gen_rows, calibration, levels):
     out = Path(out_dir) / "figures"
     out.mkdir(parents=True, exist_ok=True)

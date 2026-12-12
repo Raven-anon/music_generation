@@ -929,6 +929,90 @@ def write_acceptance(saved_dir, config_path, out_path="handoffs/D/acceptance.jso
     return report
 
 
+def nearest_neighbour_report(config_path, profile="full", device="cpu", out_dir=None):
+    """生成结果与训练旋律的最近邻相似度（任务书 C3）。
+
+    真实测试片段与训练集来自不同作品，它们的最大相似度就是“无关旋律也会有多像”的参照。
+    生成结果若明显高于这条参照，才值得讨论记忆；没有完全重复也不能证明原创。
+    """
+    from melody_diffusion.experiments import similarity
+    from melody_diffusion.processes.bundle import load_pair
+
+    cfg = load_config(config_path)
+    prof = _profile(cfg, profile)
+    data, _ = load_clips(cfg)
+    pitch_min = int(json.loads(Path(cfg["vocabulary_path"]).read_bytes())["pitch_min"])
+    procs = load_pair(cfg["process_root"])
+    processes = {name: procs[name][0] for name in procs}
+    models = _load_models(cfg, device)
+
+    train_seqs = [(c["clip_id"], similarity.onset_pitches(c["tokens"], pitch_min))
+                  for c in data["train"]]
+    out = Path(out_dir or cfg["out_dir"]) / profile
+    gen_clips = data["test"][: prof["generation_clips"]]
+
+    rows = []
+    for model_name, entry in models.items():
+        process = processes[entry["process_name"]]
+        seqs = _sample_generation_batch(
+            entry, process, [c["tokens"] for c in gen_clips], 30_000, device)
+        for clip, seq in zip(gen_clips, seqs):
+            pitches = similarity.onset_pitches(seq, pitch_min)
+            best = similarity.nearest_neighbour(pitches, train_seqs)
+            rows.append({
+                "group": model_name,
+                "clip_id": clip["clip_id"],
+                "nearest_train_clip": best[0] if best else None,
+                "dtw_similarity": best[1] if best else None,
+                "shingle_overlap": best[2] if best else None,
+                "exact_duplicates": len(similarity.exact_duplicates(pitches, train_seqs)),
+                "n_onsets": len(pitches),
+            })
+    # 参照：真实测试片段与训练集的最大相似度
+    for clip in data["test"][: prof["n_test_clips"]]:
+        pitches = similarity.onset_pitches(clip["tokens"], pitch_min)
+        best = similarity.nearest_neighbour(pitches, train_seqs)
+        rows.append({
+            "group": "real",
+            "clip_id": clip["clip_id"],
+            "nearest_train_clip": best[0] if best else None,
+            "dtw_similarity": best[1] if best else None,
+            "shingle_overlap": best[2] if best else None,
+            "exact_duplicates": len(similarity.exact_duplicates(pitches, train_seqs)),
+            "n_onsets": len(pitches),
+        })
+
+    summary = {}
+    for group in ("real", "uniform", "local"):
+        sel = [r for r in rows if r["group"] == group]
+        if not sel:
+            continue
+        summary[group] = {
+            "dtw": similarity.summarise([r["dtw_similarity"] for r in sel]),
+            "shingle": similarity.summarise([r["shingle_overlap"] for r in sel]),
+            "max_exact_duplicates": max(r["exact_duplicates"] for r in sel),
+            "top3": sorted(
+                ({"clip_id": r["clip_id"],
+                  "nearest_train_clip": r["nearest_train_clip"],
+                  "dtw_similarity": r["dtw_similarity"]} for r in sel),
+                key=lambda x: -(x["dtw_similarity"] or 0))[:3],
+        }
+    report = {
+        "method": "移调不变的 DTW（步代价 |Δpitch|/12 归一到 0–1）+ 5 音程 n-gram 包含度",
+        "reference": "real = 测试片段与训练集的最大相似度，作为“无关旋律”的参照",
+        "groups": summary,
+        "rows": rows,
+    }
+    write_csv(out / "nn_similarity.csv", rows)
+    write_json(out / "nn_similarity.json", report)
+    try:
+        from melody_diffusion.experiments.report import fig_nn
+        fig_nn(out / "figures" / "fig6_nn_similarity.png", rows)
+    except Exception as exc:  # 画图失败不影响数字
+        write_json(out / "fig6_error.json", {"error": str(exc)})
+    return report
+
+
 def sampling_ablation(config_path, profile="smoke", device="cpu", out_dir=None):
     """同一批输入、两种解码方式的结果对比。
 
@@ -1173,6 +1257,10 @@ if __name__ == "__main__":
                    help="只重算两条基线，再汇总")
     p.add_argument("--sampling-ablation", action="store_true",
                    help="对比默认解码与纯采样")
+    p.add_argument("--nearest-neighbour", action="store_true",
+                   help="生成结果与训练旋律的最近邻相似度")
+    p.add_argument("--select-cases", action="store_true",
+                   help="挑出成功/失败/过度平滑三类案例")
     a = p.parse_args()
     if a.figures_only:
         print(json.dumps(render(a.figures_only), ensure_ascii=False))
@@ -1186,5 +1274,14 @@ if __name__ == "__main__":
         print(json.dumps(rebuild_baselines(a.rebuild_baselines, a.config), ensure_ascii=False))
     elif a.sampling_ablation:
         print(json.dumps(sampling_ablation(a.config, a.profile, a.device), ensure_ascii=False))
+    elif a.nearest_neighbour:
+        rep = nearest_neighbour_report(a.config, a.profile, a.device)
+        print(json.dumps({"groups": rep["groups"]}, ensure_ascii=False, indent=1))
+    elif a.select_cases:
+        from melody_diffusion.experiments.cases import select_cases, write_cases
+        rows = select_cases(f"{a.config and Path(a.config).parent.parent}/results/experiments/full",
+                            config_path=a.config)
+        write_cases(Path("handoffs/D/tables/cases.csv"), rows)
+        print(json.dumps({"rows": len(rows)}, ensure_ascii=False))
     else:
         run(a.config, profile=a.profile, device=a.device, out_dir=a.out_dir)

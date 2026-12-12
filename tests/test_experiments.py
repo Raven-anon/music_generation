@@ -211,3 +211,47 @@ def test_verify_baseline_pairing_rejects_mismatch():
     bad = good + [dict(good[1], input_tokens=[1, 2, 4])]
     with pytest.raises(AssertionError):
         verify_baseline_pairing(bad)
+
+
+# ------------------------------------------------------------------ 最近邻与案例
+
+def test_dtw_similarity_identity_and_transposition():
+    from melody_diffusion.experiments.similarity import dtw_similarity
+
+    a = [60, 62, 64, 62]
+    assert dtw_similarity(a, a) == 1.0
+    # 整体移调 7 个半音，轮廓相同 -> 仍为 1.0
+    assert dtw_similarity(a, [p + 7 for p in a]) == 1.0
+    # 轮廓相反：|Δ| 均值 4 -> 1 - 4/12
+    assert dtw_similarity([60, 62, 64], [60, 58, 56]) == pytest.approx(1 - 4 / 12)
+
+
+def test_dtw_handles_empty_and_length_mismatch():
+    from melody_diffusion.experiments.similarity import dtw_similarity
+
+    assert dtw_similarity([], [60]) is None
+    # 长度不同仍可对齐：单音与同音开头的旋律
+    assert dtw_similarity([60], [60, 60, 60]) == 1.0
+
+
+def test_shingle_overlap_and_duplicates():
+    from melody_diffusion.experiments.similarity import (
+        exact_duplicates, interval_seq, shingle_overlap)
+
+    a = [60, 62, 64, 65, 67, 69]
+    b = [55, 57, 59, 60, 62, 64]  # 同轮廓、移调
+    assert shingle_overlap(interval_seq(a), interval_seq(b)) == 1.0
+    assert shingle_overlap(interval_seq(a), interval_seq([60, 60, 60, 60, 60, 60])) == 0.0
+    assert exact_duplicates(a, [("x", b), ("y", [60, 61, 62])]) == ["x"]
+
+
+def test_case_leap_flattening():
+    from melody_diffusion.experiments.cases import _leap_stats
+
+    # 原曲 60->67 是 +7 的大跳，预测改成 60->62（+2）
+    gt = clip([(0, 4, 60), (4, 4, 67)])
+    pred = clip([(0, 4, 60), (4, 4, 62)])
+    total, flat = _leap_stats(gt, pred, PITCH_MIN)
+    assert total == 1 and flat == 1
+    # 保留大跳则不算改平
+    assert _leap_stats(gt, gt, PITCH_MIN) == (1, 0)
