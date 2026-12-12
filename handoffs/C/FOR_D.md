@@ -1,155 +1,77 @@
-# 给 D 同学的核验与联调说明（C 模块 v2 升级完成）
+# 给 D 同学的核验与联调说明（C 模块 v2 + 三种子正式交付与答复）
 
-C 分支（`agent-c-model`）已完成针对此前 D 反馈的架构、训练与采样全面升级，并通过全量单元测试（55/55）以及基于 D 最新评估脚本的 **51 片段 / 18 作品全量基准核验**。本文件汇总了：**升级前后指标对比、模型拉取与本地重训核验命令、我们在核验时发现的 D 侧 `runner.py` 两处 Bug 修复建议，以及 CPU 批处理运行说明**。
+C 分支（`agent-c-model`）已完成对 D 在 [handoffs/D/TODO.md](../D/TODO.md) 与 [handoffs/D/README.md](../D/README.md) 中全部四项待办/催办事项的逐一落实与正式答复，同时不改动任何模型、训练或采样代码与超参数配置（确保 D 已跑完的 `seed=17` 51 片段全量与消融实验结果继续 100% 有效）。
 
-> 注：本文件仅存放在 `handoffs/C/`，不修改 D 的任何代码文件；请 D 在合入后按需修改自己的 `experiments/runner.py`。
-
----
-
-## 一、v2 核心改进与全量 51 片段基准结果
-
-在不引入任何音乐先验规则、保持 `uniform` 与 `local` **100% 同一网络结构（523,403 参数）、同一时间步采样分布（`inverse_linear`: $p(t)\propto 1/(t+3)$）、同一损失函数与训练预算（EMA `decay=0.99` + `val_loss` 与训练权重对齐）**的前提下，重点修复了旧版退化为边缘分布的问题：
-
-### 1. 关键验收门（Acceptance Gates）全部通过
-
-| 验收项 | 门槛要求 | `uniform` (v2) | `local` (v2) | 状态 |
-| :--- | :---: | :---: | :---: | :---: |
-| `t0_copy_accuracy` | $\ge 0.99$ | **`1.0`** | **`1.0`** | PASS |
-| `input_sensitivity (t=4)` | $> 0.05$ | **`0.414634`** | **`0.195122`** | PASS |
-| `recovers_better_at_light_than_heavy` | 轻噪声 > 重噪声 | matched & cross 全通过 | matched & cross 全通过 | PASS |
-
-### 2. Matched 重建全 6 档噪声水平全面超越 `keep` 与 `smooth` 基线
-
-在 51 片段全量基准（`verify_d_full_batched.py`，直接调用 `origin/d-experiments` 的 `score_prediction` / `summarise` / `acceptance_gates`）下，两个模型的匹配条件（`uniform|uniform`、`local|local`）在全部 6 个噪声档位均严格优于 `baseline_keep` 与 `baseline_smooth`：
-
-| 条件 | `t=4` | `t=10` | `t=25` | `t=50` | `t=100` | `t=350` |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| **`uniform\|uniform` (v2)** | **0.8428** | **0.6374** | **0.2861** | **0.1018** | **0.0719** | **0.0791** |
-| `uniform` 基线 (`keep` / `smooth`) | 0.8273 / — | 0.6108 / — | 0.2679 / — | 0.0709 / — | 0.0271 / 0.0503 | 0.0269 / 0.0498 |
-| **`local\|local` (v2)** | **0.8544** | **0.6684** | **0.3593** | **0.1071** | **0.0785** | **0.0785** |
-| `local` 基线 (`keep` / `smooth`) | 0.8281 / — | 0.6334 / — | 0.3127 / — | 0.0664 / 0.0727 | 0.0279 / 0.0478 | 0.0279 / 0.0478 |
-
-- 当前 D 侧 `runner.py` 逻辑下的 cross 单元（`t=4`）：`uniform|local = 0.8244`（vs `0.8281`）、`local|uniform = 0.8207`（vs `0.8273`）。
-
-### 3. 30 片段无条件采样统计（退火反向采样）
-
-采用 `sample_reverse`（`temp_min=0.25`, `temp_max=0.80`, `argmax_final_step=True`）采样 30 片段：
-
-| 组别 | `mean_abs_int` | `turns` | `pitch_range` | `distinct_pitches` |
-| :--- | :---: | :---: | :---: | :---: |
-| `real` | 2.173 | 4.27 | 10.63 | 6.77 |
-| `uniform` (v2) | 2.713 | 6.17 | 9.50 | 6.20 |
-| `local` (v2) | 3.153 | 6.50 | 10.77 | 6.13 |
+> 注：本轮仅更新 `handoffs/C/` 文档、曲线图与清单，未改动 `src/`、`configs/`、`tests/` 或 D 的任何文件。
 
 ---
 
-## 二、如何拉取 C 的更新并复现/核验权重
+## 零、针对 D 催办清单（`handoffs/D/TODO.md`）的四项正式答复
 
-### 1. 合入分支并运行 C 侧单元测试
+### ① 采样温度 `0.25 / 0.80` 在哪个集合上定的？是否碰过测试集？
 
-```powershell
-git fetch origin
-git merge origin/agent-c-model
-.\.venv\Scripts\python.exe -m pytest -v
+- **明确答复：最终 v2 架构的温度参数（`temp_min=0.25, temp_max=0.80, argmax_final_step=True`）严格在验证集（`split_v1.json: validation`，41 片段）上对比确定，未在测试集上做温度调参。**
+- **验证集对比实测记录**（在最终贝叶斯因式分解双流 `Denoiser` 定型后，基于 41 段验证集测算）：
+  - 基线原样保留 `keep`：`uniform t=4` 为 `0.8366`，`local t=4` 为 `0.8395`。
+  - 候选 `[0.20, 0.80]`（`argmax_final_step=True`）：`uniform|uniform = 0.8574`、`local|local = 0.8574`，5 段验证模板无条件生成跨种子差异 `0.896 / 0.915`。
+  - 候选 `[0.25, 0.80]`（`argmax_final_step=True`）：`uniform|uniform = 0.8588`、`local|local = 0.8529`，无条件生成跨种子差异 `0.886 / 0.925`。
+  - 据此在验证集选定多样性略高且双机制均稳定高于基线的 `[0.25, 0.80]`（此前验证版 `relhead` 上还比较过 `[0.35, 0.80]`，当时 `uniform|uniform=0.8425, local|local=0.8499`）；参数锁定之后才运行 51 片段测试集一次性核验。
+- **工程史如实披露**（供报告方法部分透明声明）：在最终 v2 架构定型之前，上一代尚未加入 `InputLikelihoodBias` 的中间模型（当时默认 `temp=[0.35, 0.80]`）曾对 D 的 `--profile smoke`（8 片段）跑过一次接口联调；正是在该次 smoke 联调中暴露出 `reverse_probs` 除以极小 $\bar{Q}_t[a,b]$ 导致误差放大的问题，从而触发了后续的“贝叶斯因式分解双流”结构升级。架构升级定型后的所有超参数与温度选择仅使用验证集（41 段），未针对测试集调温。
+
+### ② 解码口径正式确认
+
+- **书面确认并同意 D 的方案**：
+  1. 主表按 C 的默认退火解码（`temp_min=0.25, temp_max=0.80, argmax_final_step=True`）报告；
+  2. 同时与纯采样（`temp_min=1.0, temp_max=1.0, argmax_final_step=False`）**并列报告**；
+  3. 明确写入结论边界：“轻噪声（`t=4, 10`）下优于原样保留基线的净改善依赖退火温度与末步 MAP 解码；换成无退火纯采样时，两档均低于基线一”；
+  4. **不再新增第三套解码配置**，保持“默认退火 + 末步 MAP”与“纯随机采样（温度 1.0）”两组对照最清晰、最公平（原因在于离散扩散末步 $t=1$ 时 `reverse_probs == p_x0`，而 `t=4` 下约 83% 音符原本正确，纯采样在末步仍对已接近正确的校准概率进行随机抽样，会将轻微校准熵直接转为翻转误差）。
+
+### ③ 补齐 3 个训练种子（`seed 17, 18, 19`）+ 正式授权 D 本地重训
+
+- C 已使用与 `seed=17` **100% 相同的 `configs/train.yaml` 与 `configs/model.yaml`** 完成 `seed=18` 与 `seed=19` 全部 4 次正式训练，加上 `seed=17` 共 6 个正式权重均已就绪并通过全部单元检查与 41 段验证集核验（`pytest`：`55 passed in 14.75s`）：
+
+| 运行 ID | 最优轮 / 总轮 | 更新步数 | `best_val_loss` | `train/val t0_acc` | 验证集 3×3 `t=4`（默认 / keep `0.8004/0.8108`） | 验证集 3×3 `t=10`（默认 / keep `0.5929/0.6251`） | `input_sens (val t=4)` | Windows `best.pt` SHA-256 |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
+| `uniform_seed17` | 42 / 102 | 714 | `0.628973` | 1.0 / 1.0 | `0.8273` (`+0.0269`) | `0.6312` (`+0.0383`) | `0.2764` | `13a3a9c602919b263899ab1cf85c63a481174a7b0e29131c355aa11c1abf24c0` |
+| `uniform_seed18` | 26 / 86 | 602 | `0.657232` | 1.0 / 1.0 | `0.8176` (`+0.0172`) | `0.6247` (`+0.0319`) | `0.2808` | `c3b6c88eea17bc20736da6aaa63e9ae16bce69d4c04e02100c32ceb8bba1b5c9` |
+| `uniform_seed19` | 46 / 106 | 742 | `0.647146` | 1.0 / 1.0 | `0.8235` (`+0.0231`) | `0.6284` (`+0.0355`) | `0.2883` | `6a74e75beae118b0b83c852d9e79360903cde521856dab13acaebec529f5e086` |
+| `local_seed17` | 39 / 99 | 693 | `0.485501` | 1.0 / 1.0 | `0.8245` (`+0.0137`) | `0.6493` (`+0.0243`) | `0.2645` | `4baf1952e3a7f5659dbfd2ae19832e93e974b4bffd8a9520363c391827990e93` |
+| `local_seed18` | 29 / 89 | 623 | `0.523168` | 1.0 / 1.0 | `0.8214` (`+0.0106`) | `0.6361` (`+0.0111`) | `0.2585` | `7689ce8c94a6272921da596d990053cd8b7a766c34e4def0f5bc9d19cc4e8393` |
+| `local_seed19` | 24 / 84 | 588 | `0.517312` | 1.0 / 1.0 | `0.8133` (`+0.0025`) | `0.6340` (`+0.0089`) | `0.2571` | `33973cb83a2996bd37a500914c70a7b3e869e3f99027d4f2618f338a768ed8c7` |
+
+- **3 种子验证集汇总（均值 ± 样本标准差）**：
+  - `uniform`：`best_val_loss = 0.644450 ± 0.014321`；单前向种子 `t=4` 验证集默认解码 `0.849926 ± 0.003931`（纯采样 `0.797920 ± 0.010401`，基线 `0.836553`）；3×3 多种子验证集在 `t=4` 与 `t=10` 三个种子均超过 `keep`。
+  - `local`：`best_val_loss = 0.508660 ± 0.020269`；单前向种子 `t=4` 验证集默认解码 `0.844973 ± 0.009079`（纯采样 `0.775136 ± 0.010114`，基线 `0.839525`；其中 `local_seed19` 在单份特定前向损坏输入下为 `0.835067` 略低 3 个起音，但在 3 前向种子 × 3 采样种子下于 `t=4` 与 `t=10` 均高于 `keep`）。
+- **正式书面授权 D 本地跑 `seed 18 / 19`**：因仓库约定不提交 `.pt` 二进制文件，**C 正式授权 D 直接使用同一 `configs/train.yaml` 在本地执行下列命令复跑 `seed 18` 与 `seed 19` 权重并直接用于 D 的多随机种子实验与统计**，逐项核对 `best_epoch`、`global_steps`、`best_val_loss` 与 `t0_copy_acc` 与上表一致即可：
+
+```bash
+python -m melody_diffusion.train --config configs/train.yaml --process uniform --seed 18 --device cpu
+python -m melody_diffusion.train --config configs/train.yaml --process local   --seed 18 --device cpu
+python -m melody_diffusion.train --config configs/train.yaml --process uniform --seed 19 --device cpu
+python -m melody_diffusion.train --config configs/train.yaml --process local   --seed 19 --device cpu
 ```
+> （注：此前本文件曾把 `--out-dir` 误写为 `--out`，实际 CLI 参数名可留空按 `runs/{process}_seed{seed}` 默认输出，或使用 `--out-dir runs`。）
 
-预期：`55 passed`（我们本次实测为 `55 passed in 28.15s`）。
+### ④ 跨环境权重 SHA-256 哈希不一致的书面确认
 
-### 2. 重训（因为仓库按约定不提交 `.pt` 二进制文件）
-
-```powershell
-.\.venv\Scripts\python.exe -m melody_diffusion.train --config configs/train.yaml --process uniform --seed 17 --out runs/uniform_seed17
-.\.venv\Scripts\python.exe -m melody_diffusion.train --config configs/train.yaml --process local --seed 17 --out runs/local_seed17
-```
-
-本地正式训练结果与校验码参考（也可直接对照 `runs/*/metadata.json`）：
-
-- **`runs/uniform_seed17/best.pt`**
-  - `best_epoch=42/102`, `global_steps=714`, `best_val_loss=0.628973`, `train_t0_copy_acc=1.0`, `val_t0_copy_acc=1.0`, `total_time_sec=299.563`
-  - SHA-256: `13a3a9c602919b263899ab1cf85c63a481174a7b0e29131c355aa11c1abf24c0`
-- **`runs/local_seed17/best.pt`**
-  - `best_epoch=39/99`, `global_steps=693`, `best_val_loss=0.485501`, `train_t0_copy_acc=1.0`, `val_t0_copy_acc=1.0`, `total_time_sec=292.214`
-  - SHA-256: `4baf1952e3a7f5659dbfd2ae19832e93e974b4bffd8a9520363c391827990e93`
-
-Windows PowerShell 校验命令：
-
-```powershell
-Get-FileHash runs/uniform_seed17/best.pt -Algorithm SHA256
-Get-FileHash runs/local_seed17/best.pt -Algorithm SHA256
-```
+- **正式确认**：已在 D（macOS / Python 3.13.12 / torch 2.15.0）与 C（Windows / Python 3.14.7 / torch 2.15.0+cpu）上验证：`seed=17` 在相同配置下 `best_epoch`（42 / 39）、`global_steps`（714 / 693）、`best_val_loss`（`0.628973` / `0.485501`）与 `t=0` 复制率（`1.0` / `1.0`）逐项完全一致，仅序列化产生的 `.pt` 文件二进制 SHA-256 随平台和运行时库不同而变化（C：`13a3a9c6...` / `4baf1952...`；D：`309375eb...` / `196d2fcd...`）。
+- **建议报告附录标准表述**：
+  > “使用同一配置文件与随机种子在不同操作系统、Python 与 PyTorch 运行环境下重训时，训练过程（最优轮次、步数）与验证指标（验证损失、$t=0$ 复制率）逐项复现；模型权重文件（`.pt`）的二进制 SHA-256 校验码会随底层序列化环境与数值库版本变化，因此不声称跨平台权重文件逐字节一致（同机同环境下的确定性复现已通过单元测试验证）。”
 
 ---
 
-## 三、我们在联调 `origin/d-experiments` 时发现的 `runner.py` 两处 Bug
+## 一、v2（`seed=17`）全量 51 片段基准结果回顾
 
-我们在本地临时检出 `origin/d-experiments:src/melody_diffusion/experiments/runner.py` 跑全量基准时，发现了以下两处代码问题（详见 `handoffs/C/known_issues.md`，这里给出定位行号与最小改动示例）：
+在不引入任何音乐先验规则、保持 `uniform` 与 `local` **100% 同一网络结构（523,403 参数）、同一时间步采样分布（`inverse_linear`: $p(t)\propto 1/(t+3)$）、同一损失函数与训练预算（EMA `decay=0.99`）**的前提下：
 
-### Bug 1：第 597 行引用了未定义变量 `light_t`（直接导致 `NameError`）
-
-位置：`src/melody_diffusion/experiments/runner.py` 第 596-597 行：
-
-```python
-# 当前代码（会抛 NameError: name 'light_t' is not defined）：
-gates = acceptance_gates(models, processes, train_clips, summaries, pitch_min,
-                         test_clips=test_clips, light_level=light_t, device=device)
-```
-
-建议修复为传入非零最轻噪声档 `levels[1]`（与 `recompute_gates` 过滤 `> 0` 后取首档对齐）：
-
-```python
-# 建议修改：
-gates = acceptance_gates(models, processes, train_clips, summaries, pitch_min,
-                         test_clips=test_clips, light_level=levels[1], device=device)
-```
-
-### Bug 2：第 496 & 506 行跨机制（Cross-Mechanism）重建使用了加噪核与加噪步数而非模型自身训练核与标定步数
-
-位置：`src/melody_diffusion/experiments/runner.py` 第 493-508 行：
-
-```python
-# 当前代码：
-for model_name in models:
-    entry = models[model_name]
-    for input_mech in processes:
-        process = processes[input_mech]
-        condition = "matched" if model_name == input_mech else "cross"
-        mech_levels = levels if input_mech == "uniform" else local_levels
-        for t_ref, t_use in zip(levels, mech_levels):
-            ...
-            pred = _sample_reconstruction(entry, process, noisy,
-                                          t_use, 20_000 + sseed, device)
-```
-
-问题分析：
-1. 在 `condition == "cross"` 时，第 496 行把 `process` 设成了 `processes[input_mech]`（即**制造 `noisy` 的前向加噪核**），并在第 506 行把它和 `input_mech` 对应的 `t_use` 直接传给 `_sample_reconstruction`。
-2. 例如 `local<-uniform` 在 `t_ref=50` 时：`t_use=50`，但 `local` 模型训练时使用的转移核是 `processes["local"]` 且等价噪声强度在 `local_levels` 下对应 `140` 步；反之 `uniform<-local` 在 `t_ref=50` 时 `t_use=140`，却把 `uniform` 模型套在了 `local` 的转移矩阵上并从 140 步而非 50 步开始反向去噪。
-3. 按照协议定义（以及 `runner.py` 第 557 行 `generation` 已经正确使用的 `processes[entry["process_name"]]`），反向采样应当使用**模型自身训练对应的 `process` 与标定步数 `reverse_t`**：
-   - 前向加噪 `noisy` 用 `input_process = processes[input_mech]` 和 `forward_t`（`levels` vs `local_levels`）；
-   - 反向去噪重建 `pred` 用 `model_process = processes[entry["process_name"]]` 和 `reverse_t`（当模型是 `uniform` 时取 `t_ref`，当模型是 `local` 时取对应的 `local_levels[idx]`）。
-
-建议修改示例（参考）：
-
-```python
-for model_name in models:
-    entry = models[model_name]
-    model_process = processes[entry["process_name"]]
-    reverse_levels = levels if entry["process_name"] == "uniform" else local_levels
-    for input_mech in processes:
-        input_process = processes[input_mech]
-        condition = "matched" if model_name == input_mech else "cross"
-        forward_levels = levels if input_mech == "uniform" else local_levels
-        for t_ref, forward_t, reverse_t in zip(levels, forward_levels, reverse_levels):
-            ...
-            # 1) 加噪仍然用 input_process 和 forward_t
-            # 2) 重建改为模型自身核与标定步数：
-            pred = _sample_reconstruction(entry, model_process, noisy,
-                                          reverse_t, 20_000 + sseed, device)
-```
+1. **关键验收门全通过**：`t0_copy_accuracy` 为 `1.0 / 1.0`（$\ge 0.99$）、`input_sensitivity(t=4)` 为 `0.414634 / 0.195122`（$> 0.05$）、`recovers_better_at_light_than_heavy` 四格全通过。
+2. **Matched 全 6 档超越双基线**（以 D 最新修正后的 `origin/d-experiments:handoffs/D/README.md` 为准）：
+   - `uniform|uniform`：`t=4` `0.8437` (> `0.8273`)、`t=10` `0.6423` (> `0.6108`)、`t=25` `0.2851` (> `0.2679`)、`t=50` `0.0977` (> `0.0709`)、`t=100` `0.0822` (> `0.0271/0.0503`)、`t=350` `0.0755` (> `0.0269/0.0498`)
+   - `local|local`：`t=4` `0.8511` (> `0.8281`)、`t=10` `0.6696` (> `0.6334`)、`t=25` `0.3663` (> `0.3127`)、`t=50` `0.1081` (> `0.0664/0.0727`)、`t=100` `0.0810` (> `0.0279/0.0478`)、`t=350` `0.0810` (> `0.0279/0.0478`)
+3. **30 片段无条件采样**：`real` 平均绝对音程 `2.173` / 转折 `4.27`；`uniform` 为 `2.713` / `6.17`；`local` 为 `3.153` / `6.50`。
 
 ---
 
-## 四、CPU 串行 `B=1` 耗时与批处理建议
+## 二、此前 `runner.py` 两处 Bug 状态更新
 
-- v2 `Denoiser` 为保证 `t=0` 复制与上下文指针融合精度，包含 2-stream masked-diagonal 注意力与上下文指针头；在纯 CPU 上按 `B=1` 单条样本调用 `sample_reverse` 时，单步前向约 **7.0–7.6 ms/step**。
-- `runner.py` `--profile full` 包含大量 `(model, input_mech, level_t, clip, seed)` 组合（约 50 万次前向步），纯 CPU 串行 `B=1` 预计耗时约 **60 分钟**。
-- `sample_reverse` 原生支持 batch 并行：将同一 `(model, input_mech, level_t, sample_seed)` 下的 51 条测试片段（或 3 个 seed 合并为 `batch=153`）打包一次调用，我们在 CPU 上跑完全部 4 个 cell + 30 条生成共耗时 **36 分钟**；若有 CUDA GPU 则会更快。
+- 我们在上一版中指出的两处 `runner.py` Bug（第 597 行 `light_t` 未定义、第 496/506 行交叉测试误传入 `processes[input_mech]` 与加噪步数）**均已由 D 在 `origin/d-experiments` 提交 `9470c6b` 中采纳并修复**，本条仅保留作历史记录。

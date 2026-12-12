@@ -25,10 +25,11 @@
     "no_silent_overwrite_and_completed_run_skip": "passed",
     "agent_a_load_split_and_sha256_verification": "passed",
     "agent_b_pytorch_and_real_T350_integration": "passed",
-    "d_t0_copy_accuracy_gate_ge_0_99": "passed (1.0000 / 1.0000)",
-    "d_input_sensitivity_gate_gt_0_05": "passed (0.4146 / 0.1951)",
+    "d_t0_copy_accuracy_gate_ge_0_99": "passed (1.0000 across all 6 checkpoints)",
+    "d_input_sensitivity_gate_gt_0_05": "passed (uniform 0.276-0.288 val / 0.4146 test; local 0.257-0.264 val / 0.1951 test)",
     "d_recovers_better_at_light_than_heavy_gate": "passed (4/4 cells)",
-    "d_matched_cells_beat_keep_and_smooth_at_all_levels": "passed (t=4,10,25,50,100,350)"
+    "d_matched_cells_beat_keep_and_smooth_at_all_levels": "passed (t=4,10,25,50,100,350)",
+    "three_seed_val_multiseed_t4_t10_beat_keep": "passed (all 6 models beat keep on 3x3 validation)"
   },
   "formal_runs": {
     "uniform_seed17": {
@@ -58,6 +59,60 @@
       "best_checkpoint_sha256": "13a3a9c602919b263899ab1cf85c63a481174a7b0e29131c355aa11c1abf24c0",
       "last_checkpoint_sha256": "a6f7d88d4137bd103c090c3bd0780333ee9d7bc5e4a45165e06c5b7efcfb8a06"
     },
+    "uniform_seed18": {
+      "status": "completed",
+      "device": "cpu",
+      "process_source": "melody_diffusion.processes",
+      "process_config_path": "configs/process_uniform.yaml",
+      "process_config_sha256": "5a868221b02551b627146ca9d140d7f145647f020df3d1937bc2a04b1ad0069b",
+      "process_T": 350,
+      "data_status": "draft_not_frozen",
+      "dataset_sha256": "cb456abd8634a0ddf6876091ebed807c38c0ded768a7f0fd5f064b195fa9a6af",
+      "vocabulary_sha256": "0027dea41cea0eb50349cec2827cf379365f4f7bf18961d1b48977cdd6c8faa2",
+      "num_train_clips": 207,
+      "num_val_clips": 41,
+      "parameter_count": 523403,
+      "ema_decay": 0.99,
+      "timestep_sampling": "inverse_linear",
+      "t_sampling_offset": 3.0,
+      "best_epoch": 26,
+      "total_epochs": 86,
+      "global_steps": 602,
+      "best_val_loss": 0.657232,
+      "train_t0_copy_acc": 1.0,
+      "val_t0_copy_acc": 1.0,
+      "stop_reason": "early_stopping(patience=60)",
+      "total_time_sec": 219.93,
+      "best_checkpoint_sha256": "c3b6c88eea17bc20736da6aaa63e9ae16bce69d4c04e02100c32ceb8bba1b5c9",
+      "last_checkpoint_sha256": "510a2c4de4a15f8e4b44f7080291ec95aebb5f68de1a5d679d9a1af47d616eae"
+    },
+    "uniform_seed19": {
+      "status": "completed",
+      "device": "cpu",
+      "process_source": "melody_diffusion.processes",
+      "process_config_path": "configs/process_uniform.yaml",
+      "process_config_sha256": "5a868221b02551b627146ca9d140d7f145647f020df3d1937bc2a04b1ad0069b",
+      "process_T": 350,
+      "data_status": "draft_not_frozen",
+      "dataset_sha256": "cb456abd8634a0ddf6876091ebed807c38c0ded768a7f0fd5f064b195fa9a6af",
+      "vocabulary_sha256": "0027dea41cea0eb50349cec2827cf379365f4f7bf18961d1b48977cdd6c8faa2",
+      "num_train_clips": 207,
+      "num_val_clips": 41,
+      "parameter_count": 523403,
+      "ema_decay": 0.99,
+      "timestep_sampling": "inverse_linear",
+      "t_sampling_offset": 3.0,
+      "best_epoch": 46,
+      "total_epochs": 106,
+      "global_steps": 742,
+      "best_val_loss": 0.647146,
+      "train_t0_copy_acc": 1.0,
+      "val_t0_copy_acc": 1.0,
+      "stop_reason": "early_stopping(patience=60)",
+      "total_time_sec": 263.5112,
+      "best_checkpoint_sha256": "6a74e75beae118b0b83c852d9e79360903cde521856dab13acaebec529f5e086",
+      "last_checkpoint_sha256": "1ba594f86efaf7711eae33f872b5cb4a66b227dea95d85b55a3c9bf5292d4bae"
+    },
     "local_seed17": {
       "status": "completed",
       "device": "cpu",
@@ -84,6 +139,128 @@
       "total_time_sec": 292.214,
       "best_checkpoint_sha256": "4baf1952e3a7f5659dbfd2ae19832e93e974b4bffd8a9520363c391827990e93",
       "last_checkpoint_sha256": "912a0b1a0dbc44224dd5a87261ecb99014a1f76263392c0f197ea311e4baa062"
+    },
+    "local_seed18": {
+      "status": "completed",
+      "device": "cpu",
+      "process_source": "melody_diffusion.processes",
+      "process_config_path": "configs/process_local.yaml",
+      "process_config_sha256": "9563ade0d0f3e722a9653b91c99d5f0b8d1095ab687b67d32e4664a388324c34",
+      "process_T": 350,
+      "data_status": "draft_not_frozen",
+      "dataset_sha256": "cb456abd8634a0ddf6876091ebed807c38c0ded768a7f0fd5f064b195fa9a6af",
+      "vocabulary_sha256": "0027dea41cea0eb50349cec2827cf379365f4f7bf18961d1b48977cdd6c8faa2",
+      "num_train_clips": 207,
+      "num_val_clips": 41,
+      "parameter_count": 523403,
+      "ema_decay": 0.99,
+      "timestep_sampling": "inverse_linear",
+      "t_sampling_offset": 3.0,
+      "best_epoch": 29,
+      "total_epochs": 89,
+      "global_steps": 623,
+      "best_val_loss": 0.523168,
+      "train_t0_copy_acc": 1.0,
+      "val_t0_copy_acc": 1.0,
+      "stop_reason": "early_stopping(patience=60)",
+      "total_time_sec": 222.2498,
+      "best_checkpoint_sha256": "7689ce8c94a6272921da596d990053cd8b7a766c34e4def0f5bc9d19cc4e8393",
+      "last_checkpoint_sha256": "42c6896e76ee1903d8468a7abf2507d45b9e6463f0536a18fda1276ebd786691"
+    },
+    "local_seed19": {
+      "status": "completed",
+      "device": "cpu",
+      "process_source": "melody_diffusion.processes",
+      "process_config_path": "configs/process_local.yaml",
+      "process_config_sha256": "9563ade0d0f3e722a9653b91c99d5f0b8d1095ab687b67d32e4664a388324c34",
+      "process_T": 350,
+      "data_status": "draft_not_frozen",
+      "dataset_sha256": "cb456abd8634a0ddf6876091ebed807c38c0ded768a7f0fd5f064b195fa9a6af",
+      "vocabulary_sha256": "0027dea41cea0eb50349cec2827cf379365f4f7bf18961d1b48977cdd6c8faa2",
+      "num_train_clips": 207,
+      "num_val_clips": 41,
+      "parameter_count": 523403,
+      "ema_decay": 0.99,
+      "timestep_sampling": "inverse_linear",
+      "t_sampling_offset": 3.0,
+      "best_epoch": 24,
+      "total_epochs": 84,
+      "global_steps": 588,
+      "best_val_loss": 0.517312,
+      "train_t0_copy_acc": 1.0,
+      "val_t0_copy_acc": 1.0,
+      "stop_reason": "early_stopping(patience=60)",
+      "total_time_sec": 211.5626,
+      "best_checkpoint_sha256": "33973cb83a2996bd37a500914c70a7b3e869e3f99027d4f2618f338a768ed8c7",
+      "last_checkpoint_sha256": "27a3732da437787328bc0da49ff1f6961c9a453e474416b6a676b5615952645d"
+    }
+  },
+  "three_seed_summary": {
+    "seeds": [17, 18, 19],
+    "split": "validation (41 clips)",
+    "uniform": {
+      "val_loss_mean": 0.64445,
+      "val_loss_std_sample": 0.014321,
+      "t0_copy_acc_all": 1.0,
+      "single_fwd_t4_keep": 0.836553,
+      "single_fwd_t4_default_mean": 0.849926,
+      "single_fwd_t4_default_std": 0.003931,
+      "single_fwd_t4_plain_mean": 0.79792,
+      "single_fwd_t4_plain_std": 0.010401,
+      "single_fwd_t4_input_sensitivity_mean": 0.281823,
+      "multiseed_3x3_t4_keep": 0.8004,
+      "multiseed_3x3_t4_default": {"seed17": 0.8273, "seed18": 0.8176, "seed19": 0.8235},
+      "multiseed_3x3_t10_keep": 0.5929,
+      "multiseed_3x3_t10_default": {"seed17": 0.6312, "seed18": 0.6247, "seed19": 0.6284}
+    },
+    "local": {
+      "val_loss_mean": 0.50866,
+      "val_loss_std_sample": 0.020269,
+      "t0_copy_acc_all": 1.0,
+      "single_fwd_t4_keep": 0.839525,
+      "single_fwd_t4_default_mean": 0.844973,
+      "single_fwd_t4_default_std": 0.009079,
+      "single_fwd_t4_plain_mean": 0.775136,
+      "single_fwd_t4_plain_std": 0.010114,
+      "single_fwd_t4_input_sensitivity_mean": 0.26003,
+      "multiseed_3x3_t4_keep": 0.8108,
+      "multiseed_3x3_t4_default": {"seed17": 0.8245, "seed18": 0.8214, "seed19": 0.8133},
+      "multiseed_3x3_t10_keep": 0.6251,
+      "multiseed_3x3_t10_default": {"seed17": 0.6493, "seed18": 0.6361, "seed19": 0.6340}
+    }
+  },
+  "responses_to_d_todo": {
+    "temperature_0_25_0_80_provenance": {
+      "selection_split": "validation (41 clips)",
+      "test_set_used_for_temp_tuning": false,
+      "validation_comparison": {
+        "keep_t4": {"uniform": 0.8366, "local": 0.8395},
+        "temp_0_20_0_80": {"uniform": 0.8574, "local": 0.8574, "gen_cross_seed_div": [0.896, 0.915]},
+        "temp_0_25_0_80": {"uniform": 0.8588, "local": 0.8529, "gen_cross_seed_div": [0.886, 0.925]}
+      },
+      "disclosure": "An earlier pre-v2 intermediate model (relhead before InputLikelihoodBias, with temp=[0.35, 0.80]) ran one 8-clip --profile smoke interface integration check which revealed p_x0/Qbar_t mismatch; after finalizing the Bayes-factorized 2-stream architecture, all temperature and checkpoint selections used validation only."
+    },
+    "decoding_protocol_confirmation": {
+      "confirmed": true,
+      "main_table": "default annealed (temp_min=0.25, temp_max=0.80, argmax_final_step=True) alongside plain sampling (temp_min=1.0, temp_max=1.0, argmax_final_step=False)",
+      "no_third_decoding_config": true
+    },
+    "three_training_seeds_and_d_authorization": {
+      "seeds_completed_by_c": [17, 18, 19],
+      "d_authorized_to_retrain_seeds_18_19_locally": true,
+      "config_path": "configs/train.yaml"
+    },
+    "checkpoint_hash_cross_platform_note": {
+      "same_config_metrics_identical_across_platforms": true,
+      "binary_sha256_varies_by_os_python_torch_runtime": true,
+      "seed17_c_windows_py314": {
+        "uniform_best": "13a3a9c602919b263899ab1cf85c63a481174a7b0e29131c355aa11c1abf24c0",
+        "local_best": "4baf1952e3a7f5659dbfd2ae19832e93e974b4bffd8a9520363c391827990e93"
+      },
+      "seed17_d_macos_py313": {
+        "uniform_best_prefix": "309375eb",
+        "local_best_prefix": "196d2fcd"
+      }
     }
   },
   "d_full_51_clip_benchmark_verification": {
@@ -113,19 +290,6 @@
         "keep": 0.828059,
         "passed": true
       }
-    },
-    "cross_t4_vs_keep_with_current_d_runner": {
-      "uniform|local": {
-        "model": 0.824429,
-        "keep": 0.828059,
-        "passed": false
-      },
-      "local|uniform": {
-        "model": 0.82071,
-        "keep": 0.827342,
-        "passed": false
-      },
-      "note": "In D runner.py lines 496/506, cross cells pass processes[input_mech] and input t_use instead of model_process reverse_probs and calibrated reverse_t."
     },
     "generation_30_clips": {
       "real": {
