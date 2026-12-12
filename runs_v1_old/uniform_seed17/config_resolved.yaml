@@ -1,0 +1,38 @@
+schema_version: '1.0'
+run_id: uniform_seed17
+process_name: uniform
+process_source: melody_diffusion.processes
+process_config_path: configs/process_uniform.yaml
+process_T: 350
+smoke: false
+synthetic_data: false
+data_status: draft_not_frozen
+seed: 17
+device: cpu
+model:
+  schema_version: '1.0'
+  architecture: transformer_encoder
+  num_pitch_classes: 37
+  seq_len: 64
+  d_model: 128
+  nhead: 4
+  num_layers: 2
+  dim_feedforward: 512
+  dropout: 0.1
+  max_timesteps: 1000
+train:
+  optimizer: adamw
+  learning_rate: 0.0003
+  weight_decay: 0.01
+  batch_size: 32
+  max_epochs: 200
+  early_stopping_patience: 20
+  grad_clip_norm: 1.0
+  val_every_epochs: 1
+  deterministic: true
+data:
+  dataset_path: data/processed/clips.jsonl
+  split_path: data/splits/split_v1.json
+  vocabulary_path: data/processed/vocabulary.json
+  num_train_clips: 207
+  num_val_clips: 41

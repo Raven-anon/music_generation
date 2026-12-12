@@ -20,6 +20,15 @@ levels: [4, 10, 25, 50, 100, 350]
 # 任务书 C2：平滑窗口只在验证集选，候选半窗
 baseline_window_grid: [0, 1, 2, 3, 4]
 
+# 解码方式对照：default 是 C 的 sample_reverse 默认（温度退火 + 末步取最大），
+# plain 是纯采样。两条都要报，避免结论只来自解码参数。
+sampling_profiles:
+  default: {}
+  plain:
+    temp_min: 1.0
+    temp_max: 1.0
+    argmax_final_step: false
+
 # 门槛 1 用训练集前若干段检查 t=0 复制能力
 gate_train_clips: 40
 
@@ -35,3 +44,13 @@ profiles:
     forward_seeds: [0, 1, 2]
     sample_seeds: [0, 1, 2]
     generation_clips: 30
+  ablation:
+    n_test_clips: 12
+    forward_seeds: [0]
+    sample_seeds: [0, 1, 2]
+    generation_clips: 2
+  ablation_full:
+    n_test_clips: 51
+    forward_seeds: [0]
+    sample_seeds: [0, 1, 2]
+    generation_clips: 2

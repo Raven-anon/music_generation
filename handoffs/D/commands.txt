@@ -17,10 +17,13 @@ python -m melody_diffusion.experiments.runner --config configs/experiments.yaml 
 # 4) 正式规模（51 片段 × 7 档 × 4 组 × 3 前向种子 × 3 采样种子）
 python -m melody_diffusion.experiments.runner --config configs/experiments.yaml --profile full
 
-# 5) 只重画图，不重跑采样
+# 5) 采样解码对照（默认 vs 纯采样）
+python -m melody_diffusion.experiments.runner --sampling-ablation --profile ablation_full
+
+# 6) 只重画图，不重跑采样
 python -m melody_diffusion.experiments.runner --figures-only results/experiments/full
 
-# 6) 全部测试（A+B+C+D）
+# 7) 全部测试（A+B+C+D）
 python -m pytest -q tests
 
 # 未安装为包时的等价写法
