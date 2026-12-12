@@ -9,13 +9,19 @@ process_configs:
 runs_dir: "runs"
 
 optimizer: "adamw"
-learning_rate: 0.0003
-weight_decay: 0.01
+learning_rate: 0.0006
+min_learning_rate: 0.00001
+warmup_epochs: 10
+weight_decay: 0.02
+ema_decay: 0.99
 batch_size: 32
-max_epochs: 200
-early_stopping_patience: 20
+max_epochs: 300
+early_stopping_patience: 60
 grad_clip_norm: 1.0
 val_every_epochs: 1
+timestep_sampling: "inverse_linear"
+t_sampling_offset: 3.0
+val_timesteps: [1, 2, 4, 10, 25, 50, 150, 350]
 deterministic: true
 
 smoke:
@@ -24,3 +30,4 @@ smoke:
   batch_size: 8
   max_epochs: 30
   early_stopping_patience: 30
+  warmup_epochs: 3

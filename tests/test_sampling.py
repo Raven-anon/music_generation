@@ -201,3 +201,25 @@ def test_checkpoint_reload_and_manifest_cli(tmp_path: Path):
         assert len(rec["tokens"]) == 64
         assert [x >= 2 for x in rec["tokens"]] == [x >= 2 for x in toks]
         assert [x for x in rec["tokens"] if x < 2] == [x for x in toks if x < 2]
+
+
+def test_sample_reverse_annealed_options_and_batched_reproducibility():
+    set_seed(17, deterministic=True)
+    model = build_denoiser(MODEL_CFG).eval()
+    proc = MockDiscreteProcess(kind="uniform", K=37, T=20)
+    batch = torch.stack([_make_rhythm_tokens(0), _make_rhythm_tokens(5)], dim=0)
+    mask = batch >= 2
+
+    out_a = sample_reverse(
+        model, proc, batch, t_start=6,
+        generator=make_generator(77, torch.device("cpu")),
+        temp_min=0.25, temp_max=0.80, argmax_final_step=True,
+    )
+    out_b = sample_reverse(
+        model, proc, batch, t_start=6,
+        generator=make_generator(77, torch.device("cpu")),
+        temp_min=0.25, temp_max=0.80, argmax_final_step=True,
+    )
+    assert torch.equal(out_a, out_b)
+    assert torch.equal(out_a >= 2, mask)
+    assert torch.equal(out_a[~mask], batch[~mask])

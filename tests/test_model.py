@@ -6,8 +6,17 @@ import pytest
 import torch
 
 from melody_diffusion.models import Denoiser, build_denoiser
+from melody_diffusion.models.denoiser import (
+    ContextReadoutBlock,
+    InputLikelihoodBias,
+    RelativePitchPointerHead,
+    SinusoidalPitchEmbedding,
+    SinusoidalTimeEmbedding,
+)
 from melody_diffusion.models.process_adapter import MockDiscreteProcess, corrupt_onsets
 from melody_diffusion.train import (
+    ModelEMA,
+    build_timestep_probs,
     make_generator,
     onset_cross_entropy,
     set_seed,
@@ -158,6 +167,8 @@ def test_smoke_train_reproducibility_and_skip_and_no_overwrite(tmp_path: Path):
     assert meta1["synthetic_data"] is True
     assert meta1["process_source"] == "mock_placeholder_not_frozen"
     assert meta1["best_val_loss"] == meta2["best_val_loss"]
+    assert 0.0 <= meta1["train_t0_copy_acc"] <= 1.0
+    assert 0.0 <= meta1["val_t0_copy_acc"] <= 1.0
 
     ckpt_a = torch.load(tmp_path / "runs" / "run_a" / "best.pt", map_location="cpu", weights_only=False)
     ckpt_b = torch.load(tmp_path / "runs" / "run_b" / "best.pt", map_location="cpu", weights_only=False)
@@ -193,3 +204,59 @@ def test_smoke_train_reproducibility_and_skip_and_no_overwrite(tmp_path: Path):
             allow_mock_process=True,
             synthetic_smoke=True,
         )
+
+
+def test_single_onset_sequence_has_finite_forward_and_backward():
+    model = build_denoiser(MODEL_CFG)
+    tokens = torch.zeros((2, 64), dtype=torch.long)
+    tokens[0, 0] = 14  # single onset in entire 64-step clip
+    tokens[1, 10] = 20
+    mask = tokens >= 2
+    t = torch.tensor([0, 10], dtype=torch.long)
+
+    logits = model(tokens, t, mask)
+    assert torch.isfinite(logits).all()
+    loss = onset_cross_entropy(logits, tokens, mask)
+    assert torch.isfinite(loss)
+    loss.backward()
+    for p in model.parameters():
+        if p.grad is not None:
+            assert torch.isfinite(p.grad).all()
+
+
+def test_submodules_and_inverse_linear_sampling_and_ema():
+    time_emb = SinusoidalTimeEmbedding(64)
+    tf = time_emb(torch.tensor([0, 1, 10, 350]))
+    assert tf.shape == (4, 64) and torch.isfinite(tf).all()
+
+    pitch_emb = SinusoidalPitchEmbedding(64)
+    mask = torch.zeros((2, 64), dtype=torch.bool)
+    mask[:, [0, 4]] = True
+    pe = pitch_emb(torch.zeros((2, 64), dtype=torch.long), mask)
+    assert torch.all(pe[~mask] == 0)
+
+    lik_bias = InputLikelihoodBias(64, 37)
+    b0 = lik_bias(tf[:1], torch.zeros((1, 64), dtype=torch.long), mask[:1], torch.tensor([0]))
+    b10 = lik_bias(tf[2:3], torch.zeros((1, 64), dtype=torch.long), mask[:1], torch.tensor([10]))
+    assert b0[0, 0, 0] > b10[0, 0, 0]
+    assert torch.all(b0[~mask[:1]] == 0)
+
+    ctx = ContextReadoutBlock(64, 4, 128, 0.0, 64)
+    ptr = RelativePitchPointerHead(64, 37, 64, nhead=4, max_offset=12)
+    h_ctx = ctx(torch.randn(2, 64, 64), torch.randn(2, 64, 64))
+    ptr_out = ptr(h_ctx, tf[:2], torch.zeros((2, 64), dtype=torch.long), mask)
+    assert ptr_out.shape == (2, 64, 37) and torch.all(ptr_out[~mask] == 0)
+
+    probs = build_timestep_probs(350, mode="inverse_linear", offset=3.0)
+    assert probs.shape == (350,)
+    assert torch.isclose(probs.sum(), torch.tensor(1.0), atol=1e-6)
+    assert probs[0] > probs[9] > probs[-1]
+
+    model = build_denoiser(MODEL_CFG)
+    ema = ModelEMA(model, decay=0.99)
+    with torch.no_grad():
+        for p in model.parameters():
+            p.add_(1.0)
+    ema.update(model, step=1)
+    for p_s, p in zip(ema.shadow.parameters(), model.parameters()):
+        assert not torch.equal(p_s, p)

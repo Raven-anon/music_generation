@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 from argparse import ArgumentParser
+import copy
 import csv
 import hashlib
 import json
+import math
 from pathlib import Path
 import random
 import subprocess
@@ -23,6 +25,9 @@ import yaml
 from melody_diffusion.data import load_split
 from melody_diffusion.models.denoiser import Denoiser, build_denoiser
 from melody_diffusion.models.process_adapter import corrupt_onsets, load_process
+
+
+DEFAULT_VAL_TIMESTEPS = [1, 2, 4, 10, 25, 50, 150, 350]
 
 
 def sha256_bytes(payload: bytes) -> str:
@@ -76,6 +81,41 @@ def make_generator(seed: int, device: torch.device) -> torch.Generator:
     gen = torch.Generator(device=device)
     gen.manual_seed(int(seed))
     return gen
+
+
+def build_timestep_probs(
+    T: int,
+    mode: str = "inverse_linear",
+    offset: float = 5.0,
+    device: torch.device | None = None,
+) -> Tensor:
+    """Construct discrete sampling probabilities over t in {1, ..., T}."""
+    if T < 1:
+        raise ValueError(f"T must be >= 1, got {T}")
+    if mode == "uniform":
+        weights = torch.ones(T, dtype=torch.float64)
+    elif mode == "inverse_linear":
+        if offset <= -1.0:
+            raise ValueError(f"t_sampling_offset must be > -1, got {offset}")
+        t_vals = torch.arange(1, T + 1, dtype=torch.float64)
+        weights = 1.0 / (t_vals + float(offset))
+    else:
+        raise ValueError(f"Unsupported timestep_sampling mode: {mode!r}")
+    probs = (weights / weights.sum()).to(dtype=torch.float32)
+    if device is not None:
+        probs = probs.to(device=device)
+    return probs
+
+
+def sample_timesteps(
+    batch_size: int,
+    probs: Tensor,
+    generator: torch.Generator,
+    device: torch.device,
+) -> Tensor:
+    """Sample integer timesteps in [1, len(probs)] from discrete distribution `probs`."""
+    idx = torch.multinomial(probs, num_samples=batch_size, replacement=True, generator=generator)
+    return (idx + 1).to(device=device, dtype=torch.long)
 
 
 def onset_cross_entropy(logits: Tensor, tokens_0: Tensor, onset_mask: Tensor) -> Tensor:
@@ -143,7 +183,6 @@ def build_synthetic_clips(
     clips: list[dict[str, Any]] = []
     for i in range(num_clips):
         tokens = [0] * seq_len
-        # Simple rhythmic pattern: quarter notes with occasional eighth notes and rests
         pos = 0
         base_pitch = rng.randint(8, max(8, K - 10))
         while pos < seq_len:
@@ -229,34 +268,98 @@ def evaluate_epoch(
     T: int,
     device: torch.device,
     val_seed: int,
-) -> tuple[float, float]:
-    """Evaluate onset cross-entropy and onset pitch accuracy with deterministic noise."""
+    val_timesteps: list[int] | None = None,
+    t_sampling_mode: str = "inverse_linear",
+    t_sampling_offset: float = 3.0,
+) -> dict[str, float]:
+    """Evaluate deterministically across a stratified timestep grid weighted to match training."""
     model.eval()
-    gen = make_generator(val_seed, device)
-    total_loss = 0.0
-    total_correct = 0
-    total_onsets = 0
+    grid = sorted({t for t in (val_timesteps or DEFAULT_VAL_TIMESTEPS) if 1 <= t <= T})
+    if not grid:
+        grid = [1] if T == 1 else sorted({1, max(1, T // 2), T})
 
-    for tokens_0, onset_mask in loader:
-        tokens_0 = tokens_0.to(device)
-        onset_mask = onset_mask.to(device)
-        batch_size = tokens_0.shape[0]
-        timesteps = torch.randint(1, T + 1, (batch_size,), generator=gen, device=device)
-        tokens_t = corrupt_onsets(process, tokens_0, onset_mask, timesteps, gen)
+    weighted_loss = 0.0
+    total_weight = 0.0
+    weighted_correct = 0.0
+    light_loss = 0.0
+    light_correct = 0
+    light_onsets = 0
 
-        logits = model(tokens_t, timesteps, onset_mask)
-        loss = onset_cross_entropy(logits, tokens_0, onset_mask)
-        if not torch.isfinite(loss):
-            raise RuntimeError("Non-finite validation loss encountered")
+    for t_val in grid:
+        gen = make_generator(val_seed + t_val * 1009, device)
+        t_weight = (1.0 / (t_val + float(t_sampling_offset))) if t_sampling_mode == "inverse_linear" else 1.0
+        t_loss_sum = 0.0
+        t_correct = 0
+        t_onsets = 0
+        for tokens_0, onset_mask in loader:
+            tokens_0 = tokens_0.to(device)
+            onset_mask = onset_mask.to(device)
+            batch_size = tokens_0.shape[0]
+            timesteps = torch.full((batch_size,), t_val, dtype=torch.long, device=device)
+            tokens_t = corrupt_onsets(process, tokens_0, onset_mask, timesteps, gen)
 
-        n_onsets = int(onset_mask.sum().item())
-        total_loss += float(loss.item()) * n_onsets
-        preds = logits[onset_mask].argmax(dim=-1)
-        targets = (tokens_0[onset_mask] - 2).long()
-        total_correct += int((preds == targets).sum().item())
-        total_onsets += n_onsets
+            logits = model(tokens_t, timesteps, onset_mask)
+            loss = onset_cross_entropy(logits, tokens_0, onset_mask)
+            if not torch.isfinite(loss):
+                raise RuntimeError("Non-finite validation loss encountered")
 
-    return total_loss / max(1, total_onsets), total_correct / max(1, total_onsets)
+            n_onsets = int(onset_mask.sum().item())
+            preds = logits[onset_mask].argmax(dim=-1)
+            targets = (tokens_0[onset_mask] - 2).long()
+            correct = int((preds == targets).sum().item())
+
+            loss_sum = float(loss.item()) * n_onsets
+            t_loss_sum += loss_sum
+            t_correct += correct
+            t_onsets += n_onsets
+            if t_val <= 10:
+                light_loss += loss_sum
+                light_correct += correct
+                light_onsets += n_onsets
+
+        t_mean_loss = t_loss_sum / max(1, t_onsets)
+        t_mean_acc = t_correct / max(1, t_onsets)
+        weighted_loss += t_weight * t_mean_loss
+        weighted_correct += t_weight * t_mean_acc
+        total_weight += t_weight
+
+    val_loss = weighted_loss / max(1e-12, total_weight)
+    val_acc = weighted_correct / max(1e-12, total_weight)
+    return {
+        "val_loss": val_loss,
+        "val_onset_acc": val_acc,
+        "val_light_loss": (light_loss / light_onsets) if light_onsets else val_loss,
+        "val_light_acc": (light_correct / light_onsets) if light_onsets else val_acc,
+    }
+
+
+@torch.no_grad()
+def compute_t0_copy_accuracy(
+    model: Denoiser,
+    dataset: ClipTensorDataset,
+    device: torch.device,
+    batch_size: int = 32,
+) -> float:
+    """Measure clean-input (t=0) onset copy accuracy without hardcoding."""
+    was_training = model.training
+    model.eval()
+    loader = DataLoader(dataset, batch_size=batch_size, shuffle=False)
+    correct = 0
+    total = 0
+    try:
+        for tokens_0, onset_mask in loader:
+            tokens_0 = tokens_0.to(device)
+            onset_mask = onset_mask.to(device)
+            timesteps = torch.zeros(tokens_0.shape[0], dtype=torch.long, device=device)
+            logits = model(tokens_0, timesteps, onset_mask)
+            preds = logits[onset_mask].argmax(dim=-1)
+            targets = (tokens_0[onset_mask] - 2).long()
+            correct += int((preds == targets).sum().item())
+            total += int(targets.numel())
+    finally:
+        if was_training:
+            model.train()
+    return correct / max(1, total)
 
 
 def write_json(path: Path, payload: dict[str, Any]) -> None:
@@ -266,20 +369,42 @@ def write_json(path: Path, payload: dict[str, Any]) -> None:
     )
 
 
+class ModelEMA:
+    """Exponential moving average shadow copy of the Denoiser weights."""
+
+    def __init__(self, model: Denoiser, decay: float = 0.99) -> None:
+        self.decay = float(decay)
+        self.shadow = copy.deepcopy(model).eval()
+        for p in self.shadow.parameters():
+            p.requires_grad_(False)
+
+    @torch.no_grad()
+    def update(self, model: Denoiser, step: int) -> None:
+        eff_decay = min(self.decay, (1.0 + step) / (10.0 + step))
+        for p_s, p in zip(self.shadow.parameters(), model.parameters()):
+            p_s.lerp_(p.detach(), 1.0 - eff_decay)
+        for b_s, b in zip(self.shadow.buffers(), model.buffers()):
+            b_s.copy_(b)
+
+
 def save_checkpoint(
     path: Path,
     model: Denoiser,
     optimizer: torch.optim.Optimizer,
+    scheduler: torch.optim.lr_scheduler.LRScheduler | None,
     epoch: int,
     global_step: int,
     best_val_loss: float,
     bad_epochs: int,
     extra: dict[str, Any],
+    ema: ModelEMA | None = None,
 ) -> None:
     payload = {
         "schema_version": "1.0",
         "model_state_dict": model.state_dict(),
         "optimizer_state_dict": optimizer.state_dict(),
+        "scheduler_state_dict": scheduler.state_dict() if scheduler is not None else None,
+        "ema_state_dict": ema.shadow.state_dict() if ema is not None else None,
         "model_config": model.export_config(),
         "epoch": int(epoch),
         "global_step": int(global_step),
@@ -288,6 +413,29 @@ def save_checkpoint(
         **extra,
     }
     torch.save(payload, path)
+
+
+def _make_scheduler(
+    optimizer: torch.optim.Optimizer,
+    max_epochs: int,
+    warmup_epochs: int,
+    lr: float,
+    min_lr: float,
+) -> torch.optim.lr_scheduler.LambdaLR:
+    warmup = max(0, min(warmup_epochs, max(0, max_epochs - 1)))
+    min_ratio = min_lr / max(lr, 1e-12)
+
+    def lr_lambda(epoch_idx: int) -> float:
+        # epoch_idx starts at 0 before first scheduler.step()
+        step_ep = epoch_idx + 1
+        if warmup > 0 and step_ep <= warmup:
+            return 0.1 + 0.9 * (step_ep / warmup)
+        denom = max(1, max_epochs - warmup)
+        progress = min(1.0, max(0.0, (step_ep - warmup) / denom))
+        cosine = 0.5 * (1.0 + math.cos(math.pi * progress))
+        return min_ratio + (1.0 - min_ratio) * cosine
+
+    return torch.optim.lr_scheduler.LambdaLR(optimizer, lr_lambda=lr_lambda)
 
 
 def train_run(
@@ -428,19 +576,32 @@ def train_run(
         batch_size = min(int(smoke_cfg.get("batch_size", 8)), len(train_ds))
         max_epochs = int(smoke_cfg.get("max_epochs", 30))
         patience = int(smoke_cfg.get("early_stopping_patience", max_epochs))
+        warmup_epochs = int(smoke_cfg.get("warmup_epochs", min(3, max(1, max_epochs // 4))))
     else:
         batch_size = min(int(train_cfg.get("batch_size", 32)), len(train_ds))
-        max_epochs = int(train_cfg.get("max_epochs", 200))
-        patience = int(train_cfg.get("early_stopping_patience", 20))
+        max_epochs = int(train_cfg.get("max_epochs", 350))
+        patience = int(train_cfg.get("early_stopping_patience", 60))
+        warmup_epochs = int(train_cfg.get("warmup_epochs", 15))
 
-    lr = float(train_cfg.get("learning_rate", 3e-4))
-    weight_decay = float(train_cfg.get("weight_decay", 0.01))
+    lr = float(train_cfg.get("learning_rate", 5e-4))
+    min_lr = float(train_cfg.get("min_learning_rate", 1e-5))
+    weight_decay = float(train_cfg.get("weight_decay", 0.02))
+    ema_decay = float(train_cfg.get("ema_decay", 0.99))
     grad_clip = float(train_cfg.get("grad_clip_norm", 1.0))
     val_every = int(train_cfg.get("val_every_epochs", 1))
+    t_sampling_mode = str(train_cfg.get("timestep_sampling", "inverse_linear"))
+    t_sampling_offset = float(train_cfg.get("t_sampling_offset", 3.0))
+    val_timesteps = [int(x) for x in train_cfg.get("val_timesteps", DEFAULT_VAL_TIMESTEPS)]
 
-    # 4. Build model and optimizer
+    t_probs = build_timestep_probs(
+        loaded_proc.T, mode=t_sampling_mode, offset=t_sampling_offset, device=device
+    )
+
+    # 4. Build model, EMA, optimizer, and LR scheduler
     model = build_denoiser(model_cfg).to(device)
+    ema = ModelEMA(model, decay=ema_decay) if ema_decay > 0.0 else None
     optimizer = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=weight_decay)
+    scheduler = _make_scheduler(optimizer, max_epochs=max_epochs, warmup_epochs=warmup_epochs, lr=lr, min_lr=min_lr)
 
     start_epoch = 1
     global_step = 0
@@ -452,13 +613,16 @@ def train_run(
         ckpt = torch.load(last_ckpt_path, map_location=device, weights_only=False)
         model.load_state_dict(ckpt["model_state_dict"])
         optimizer.load_state_dict(ckpt["optimizer_state_dict"])
+        if ckpt.get("scheduler_state_dict") is not None:
+            scheduler.load_state_dict(ckpt["scheduler_state_dict"])
+        if ema is not None and ckpt.get("ema_state_dict") is not None:
+            ema.shadow.load_state_dict(ckpt["ema_state_dict"])
         start_epoch = int(ckpt["epoch"]) + 1
         global_step = int(ckpt["global_step"])
         best_val_loss = float(ckpt["best_val_loss"])
         bad_epochs = int(ckpt["bad_epochs"])
         best_epoch = int(ckpt.get("best_epoch", 0))
 
-    # Write resolved config
     resolved_cfg = {
         "schema_version": "1.0",
         "run_id": resolved_run_id,
@@ -475,12 +639,18 @@ def train_run(
         "train": {
             "optimizer": "adamw",
             "learning_rate": lr,
+            "min_learning_rate": min_lr,
+            "warmup_epochs": warmup_epochs,
             "weight_decay": weight_decay,
+            "ema_decay": ema_decay,
             "batch_size": batch_size,
             "max_epochs": max_epochs,
             "early_stopping_patience": patience,
             "grad_clip_norm": grad_clip,
             "val_every_epochs": val_every,
+            "timestep_sampling": t_sampling_mode,
+            "t_sampling_offset": t_sampling_offset,
+            "val_timesteps": val_timesteps,
             "deterministic": bool(train_cfg.get("deterministic", True)),
         },
         "data": {
@@ -518,6 +688,8 @@ def train_run(
         "train_loss",
         "val_loss",
         "val_onset_acc",
+        "val_light_loss",
+        "val_light_acc",
         "lr",
         "elapsed_sec",
         "is_best",
@@ -552,9 +724,7 @@ def train_run(
             onset_mask = onset_mask.to(device)
             bsz = tokens_0.shape[0]
 
-            timesteps = torch.randint(
-                1, loaded_proc.T + 1, (bsz,), generator=noise_gen, device=device
-            )
+            timesteps = sample_timesteps(bsz, t_probs, noise_gen, device)
             tokens_t = corrupt_onsets(
                 loaded_proc.process, tokens_0, onset_mask, timesteps, noise_gen
             )
@@ -570,40 +740,48 @@ def train_run(
             if not torch.isfinite(grad_norm):
                 raise RuntimeError(f"Non-finite gradient norm at epoch={epoch}, step={global_step}")
             optimizer.step()
-
             global_step += 1
+            if ema is not None:
+                ema.update(model, global_step)
             n_onsets = int(onset_mask.sum().item())
             epoch_loss_sum += float(loss.item()) * n_onsets
             epoch_onsets += n_onsets
 
+        current_lr = optimizer.param_groups[0]["lr"]
+        scheduler.step()
+
         train_loss = epoch_loss_sum / max(1, epoch_onsets)
         is_best = False
-        val_loss_val: float | None = None
-        val_acc_val: float | None = None
+        val_metrics: dict[str, float] | None = None
 
+        eval_model = ema.shadow if ema is not None else model
         if epoch % val_every == 0 or epoch == max_epochs:
-            val_loss_val, val_acc_val = evaluate_epoch(
-                model=model,
+            val_metrics = evaluate_epoch(
+                model=eval_model,
                 loader=val_loader,
                 process=loaded_proc.process,
                 T=loaded_proc.T,
                 device=device,
                 val_seed=seed + 500009,
+                val_timesteps=val_timesteps,
+                t_sampling_mode=t_sampling_mode,
+                t_sampling_offset=t_sampling_offset,
             )
-            if val_loss_val < best_val_loss:
-                best_val_loss = val_loss_val
+            if val_metrics["val_loss"] < best_val_loss:
+                best_val_loss = val_metrics["val_loss"]
                 best_epoch = epoch
                 bad_epochs = 0
                 is_best = True
                 save_checkpoint(
                     best_ckpt_path,
-                    model=model,
+                    model=eval_model,
                     optimizer=optimizer,
+                    scheduler=scheduler,
                     epoch=epoch,
                     global_step=global_step,
                     best_val_loss=best_val_loss,
                     bad_epochs=bad_epochs,
-                    extra={**ckpt_extra, "best_epoch": best_epoch},
+                    extra={**ckpt_extra, "best_epoch": best_epoch, "is_ema": ema is not None},
                 )
             else:
                 bad_epochs += 1
@@ -612,11 +790,13 @@ def train_run(
             last_ckpt_path,
             model=model,
             optimizer=optimizer,
+            scheduler=scheduler,
             epoch=epoch,
             global_step=global_step,
             best_val_loss=best_val_loss,
             bad_epochs=bad_epochs,
             extra={**ckpt_extra, "best_epoch": best_epoch},
+            ema=ema,
         )
 
         elapsed = round(time.perf_counter() - t0, 4)
@@ -627,9 +807,11 @@ def train_run(
                     "epoch": epoch,
                     "global_step": global_step,
                     "train_loss": f"{train_loss:.6f}",
-                    "val_loss": "" if val_loss_val is None else f"{val_loss_val:.6f}",
-                    "val_onset_acc": "" if val_acc_val is None else f"{val_acc_val:.6f}",
-                    "lr": f"{optimizer.param_groups[0]['lr']:.8g}",
+                    "val_loss": "" if val_metrics is None else f"{val_metrics['val_loss']:.6f}",
+                    "val_onset_acc": "" if val_metrics is None else f"{val_metrics['val_onset_acc']:.6f}",
+                    "val_light_loss": "" if val_metrics is None else f"{val_metrics['val_light_loss']:.6f}",
+                    "val_light_acc": "" if val_metrics is None else f"{val_metrics['val_light_acc']:.6f}",
+                    "lr": f"{current_lr:.8g}",
                     "elapsed_sec": f"{elapsed:.4f}",
                     "is_best": int(is_best),
                 }
@@ -640,6 +822,16 @@ def train_run(
             break
 
     total_time = round(time.perf_counter() - t0, 4)
+
+    # Evaluate t=0 clean-input copy accuracy on the saved best checkpoint
+    best_model = model
+    if best_ckpt_path.exists():
+        best_ckpt = torch.load(best_ckpt_path, map_location=device, weights_only=False)
+        best_model = build_denoiser(best_ckpt["model_config"]).to(device)
+        best_model.load_state_dict(best_ckpt["model_state_dict"])
+    train_t0_copy_acc = compute_t0_copy_accuracy(best_model, train_ds, device=device, batch_size=batch_size)
+    val_t0_copy_acc = compute_t0_copy_accuracy(best_model, val_ds, device=device, batch_size=batch_size)
+
     repo_root = Path.cwd()
     metadata = {
         "schema_version": "1.0",
@@ -663,6 +855,11 @@ def train_run(
         "best_epoch": best_epoch,
         "global_steps": global_step,
         "best_val_loss": None if not np.isfinite(best_val_loss) else round(best_val_loss, 6),
+        "train_t0_copy_acc": round(train_t0_copy_acc, 6),
+        "val_t0_copy_acc": round(val_t0_copy_acc, 6),
+        "timestep_sampling": t_sampling_mode,
+        "t_sampling_offset": t_sampling_offset,
+        "ema_decay": ema_decay,
         "total_time_sec": total_time,
         "device": str(device),
         "gpu_name": torch.cuda.get_device_name(device) if device.type == "cuda" else None,

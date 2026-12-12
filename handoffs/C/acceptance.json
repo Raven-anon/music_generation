@@ -4,17 +4,18 @@
   "status": "ready_for_review",
   "unit_tests": {
     "command": "python -m pytest -v",
-    "total": 52,
-    "passed": 52,
+    "total": 55,
+    "passed": 55,
     "failed": 0,
     "skipped": 0,
     "agent_a_tests": 18,
     "agent_b_tests_including_pytorch": 22,
-    "agent_c_tests": 12
+    "agent_c_tests": 15
   },
   "verified_checks": {
     "output_shape_B_64_K": "passed",
     "bidirectional_non_causal_attention": "passed",
+    "single_onset_edge_case_finite_forward_and_backward": "passed",
     "onset_only_loss_zero_non_onset_grad": "passed",
     "rest_hold_invariance_in_corruption_and_sampling": "passed",
     "same_device_same_seed_reproducibility": "passed",
@@ -24,7 +25,10 @@
     "no_silent_overwrite_and_completed_run_skip": "passed",
     "agent_a_load_split_and_sha256_verification": "passed",
     "agent_b_pytorch_and_real_T350_integration": "passed",
-    "formal_outputs_validate_clip_and_decode_clip_16_beats": "passed"
+    "d_t0_copy_accuracy_gate_ge_0_99": "passed (1.0000 / 1.0000)",
+    "d_input_sensitivity_gate_gt_0_05": "passed (0.4146 / 0.1951)",
+    "d_recovers_better_at_light_than_heavy_gate": "passed (4/4 cells)",
+    "d_matched_cells_beat_keep_and_smooth_at_all_levels": "passed (t=4,10,25,50,100,350)"
   },
   "formal_runs": {
     "uniform_seed17": {
@@ -39,16 +43,20 @@
       "vocabulary_sha256": "0027dea41cea0eb50349cec2827cf379365f4f7bf18961d1b48977cdd6c8faa2",
       "num_train_clips": 207,
       "num_val_clips": 41,
-      "parameter_count": 543141,
+      "parameter_count": 523403,
+      "ema_decay": 0.99,
+      "timestep_sampling": "inverse_linear",
+      "t_sampling_offset": 3.0,
       "best_epoch": 42,
-      "total_epochs": 62,
-      "global_steps": 434,
-      "best_val_loss": 2.600968,
-      "stop_reason": "early_stopping(patience=20)",
-      "total_time_sec": 101.9672,
-      "best_checkpoint_sha256": "e79b01d3a11937292c1a14b536b7be1d204b0d377f67a93ced3da651fc9fe3d0",
-      "last_checkpoint_sha256": "818b7be662ed9a0962b2e1afca2c136bd3d34548e6f40ca4491f0d7db7f225d0",
-      "verify_sampling_ok": 4
+      "total_epochs": 102,
+      "global_steps": 714,
+      "best_val_loss": 0.628973,
+      "train_t0_copy_acc": 1.0,
+      "val_t0_copy_acc": 1.0,
+      "stop_reason": "early_stopping(patience=60)",
+      "total_time_sec": 299.563,
+      "best_checkpoint_sha256": "13a3a9c602919b263899ab1cf85c63a481174a7b0e29131c355aa11c1abf24c0",
+      "last_checkpoint_sha256": "a6f7d88d4137bd103c090c3bd0780333ee9d7bc5e4a45165e06c5b7efcfb8a06"
     },
     "local_seed17": {
       "status": "completed",
@@ -62,16 +70,82 @@
       "vocabulary_sha256": "0027dea41cea0eb50349cec2827cf379365f4f7bf18961d1b48977cdd6c8faa2",
       "num_train_clips": 207,
       "num_val_clips": 41,
-      "parameter_count": 543141,
-      "best_epoch": 70,
-      "total_epochs": 90,
-      "global_steps": 630,
-      "best_val_loss": 2.454814,
-      "stop_reason": "early_stopping(patience=20)",
-      "total_time_sec": 146.4247,
-      "best_checkpoint_sha256": "d8f0d42d66e821d02739e8756a7aa1f6c9dfd989049e956ce02c84feb26266c3",
-      "last_checkpoint_sha256": "c4129daf74b86a97245a5f12f33a52ac3f90f5d678ea5597363c0c8b635a593b",
-      "verify_sampling_ok": 4
+      "parameter_count": 523403,
+      "ema_decay": 0.99,
+      "timestep_sampling": "inverse_linear",
+      "t_sampling_offset": 3.0,
+      "best_epoch": 39,
+      "total_epochs": 99,
+      "global_steps": 693,
+      "best_val_loss": 0.485501,
+      "train_t0_copy_acc": 1.0,
+      "val_t0_copy_acc": 1.0,
+      "stop_reason": "early_stopping(patience=60)",
+      "total_time_sec": 292.214,
+      "best_checkpoint_sha256": "4baf1952e3a7f5659dbfd2ae19832e93e974b4bffd8a9520363c391827990e93",
+      "last_checkpoint_sha256": "912a0b1a0dbc44224dd5a87261ecb99014a1f76263392c0f197ea311e4baa062"
+    }
+  },
+  "d_full_51_clip_benchmark_verification": {
+    "n_test_clips": 51,
+    "n_pieces": 18,
+    "t0_copy_accuracy": {
+      "uniform": 1.0,
+      "local": 1.0,
+      "passed": true
+    },
+    "input_sensitivity": {
+      "uniform": 0.414634,
+      "local": 0.195122,
+      "passed": true
+    },
+    "recovers_better_at_light_than_heavy": {
+      "passed": true
+    },
+    "matched_t4_vs_keep": {
+      "uniform|uniform": {
+        "model": 0.842842,
+        "keep": 0.827342,
+        "passed": true
+      },
+      "local|local": {
+        "model": 0.854371,
+        "keep": 0.828059,
+        "passed": true
+      }
+    },
+    "cross_t4_vs_keep_with_current_d_runner": {
+      "uniform|local": {
+        "model": 0.824429,
+        "keep": 0.828059,
+        "passed": false
+      },
+      "local|uniform": {
+        "model": 0.82071,
+        "keep": 0.827342,
+        "passed": false
+      },
+      "note": "In D runner.py lines 496/506, cross cells pass processes[input_mech] and input t_use instead of model_process reverse_probs and calibrated reverse_t."
+    },
+    "generation_30_clips": {
+      "real": {
+        "mean_abs_int": 2.173,
+        "turns": 4.27,
+        "pitch_range": 10.63,
+        "distinct_pitches": 6.77
+      },
+      "uniform": {
+        "mean_abs_int": 2.713,
+        "turns": 6.17,
+        "pitch_range": 9.5,
+        "distinct_pitches": 6.2
+      },
+      "local": {
+        "mean_abs_int": 3.153,
+        "turns": 6.5,
+        "pitch_range": 10.77,
+        "distinct_pitches": 6.13
+      }
     }
   }
 }
