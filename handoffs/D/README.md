@@ -21,6 +21,11 @@
 | `results/experiments/full/` | 全量结果：17,136 条记录、汇总表、配对差值、图、门槛 |
 | `results/experiments/ablation/` | 默认解码与纯采样的对照 |
 | `handoffs/D/acceptance.json` | 机器可读验收文件 |
+| `handoffs/D/tables/` | 已纳入版本库的结果表：汇总、配对差值、门槛、校准、生成、采样对照 |
+| `handoffs/D/figures/` | 图 1–图 5 的 PNG |
+
+`results/experiments/` 下的 `records.csv`（17,136 条逐条记录）因为体积不纳入版本库，
+可用 `--profile full` 重跑得到；上面的 `tables/` 是它的汇总结果。
 
 ## 复跑
 

@@ -1,0 +1,69 @@
+{
+  "grid": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "note": "键为 机制|参考档位；每个档位单独选窗口，避免全局选成 0 而退化。",
+  "per_mechanism_level": {
+    "local|0": {
+      "validation_score": 1.0,
+      "window": 0
+    },
+    "local|10": {
+      "validation_score": 0.6341654240364061,
+      "window": 0
+    },
+    "local|100": {
+      "validation_score": 0.05013619427891611,
+      "window": 4
+    },
+    "local|25": {
+      "validation_score": 0.30256978937967927,
+      "window": 0
+    },
+    "local|350": {
+      "validation_score": 0.05013619427891611,
+      "window": 4
+    },
+    "local|4": {
+      "validation_score": 0.8256499081571558,
+      "window": 0
+    },
+    "local|50": {
+      "validation_score": 0.08245325696784876,
+      "window": 2
+    },
+    "uniform|0": {
+      "validation_score": 1.0,
+      "window": 0
+    },
+    "uniform|10": {
+      "validation_score": 0.6235536813477498,
+      "window": 0
+    },
+    "uniform|100": {
+      "validation_score": 0.05124671512853621,
+      "window": 4
+    },
+    "uniform|25": {
+      "validation_score": 0.24491827099570646,
+      "window": 0
+    },
+    "uniform|350": {
+      "validation_score": 0.04602023429229927,
+      "window": 4
+    },
+    "uniform|4": {
+      "validation_score": 0.8334624047446489,
+      "window": 0
+    },
+    "uniform|50": {
+      "validation_score": 0.06714368931479528,
+      "window": 0
+    }
+  },
+  "selected_on": "validation"
+}

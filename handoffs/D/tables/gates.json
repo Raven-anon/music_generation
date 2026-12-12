@@ -1,0 +1,148 @@
+{
+  "all_passed": true,
+  "cross_generalization": {
+    "informational": true,
+    "note": "交叉单元为泛化结果，不参与 all_passed；低于基线时按失败案例如实报告。",
+    "per_cell": {
+      "local|uniform": {
+        "beats_at_lightest": false,
+        "levels_beating_keep": [
+          50,
+          100,
+          350
+        ],
+        "light_baseline_keep": 0.8273422653990923,
+        "light_model": 0.8159940160164288
+      },
+      "uniform|local": {
+        "beats_at_lightest": false,
+        "levels_beating_keep": [
+          50,
+          100,
+          350
+        ],
+        "light_baseline_keep": 0.8280587735072693,
+        "light_model": 0.8267826610419297
+      }
+    }
+  },
+  "input_sensitivity": {
+    "note": "两份不同损坏输入在同一采样种子下的输出差异比例；接近 0 说明模型忽略输入。",
+    "passed": true,
+    "per_model": {
+      "local": 0.1951219512195122,
+      "uniform": 0.4146341463414634
+    },
+    "threshold": 0.05
+  },
+  "matched_beats_keep_all_levels": {
+    "note": "匹配单元在全部 6 个噪声档位都必须优于“原样保留”；只比最轻一档太容易蒙混过关。",
+    "passed": true,
+    "per_model": {
+      "local": {
+        "passed": true,
+        "per_level": {
+          "10": {
+            "baseline_keep": 0.6333901201553775,
+            "model": 0.6695581010281658,
+            "passed": true
+          },
+          "100": {
+            "baseline_keep": 0.027898625749446855,
+            "model": 0.08104833826944499,
+            "passed": true
+          },
+          "25": {
+            "baseline_keep": 0.31269898869206575,
+            "model": 0.3662581445901879,
+            "passed": true
+          },
+          "350": {
+            "baseline_keep": 0.027898625749446855,
+            "model": 0.08104833826944499,
+            "passed": true
+          },
+          "4": {
+            "baseline_keep": 0.8280587735072693,
+            "model": 0.8510555971111701,
+            "passed": true
+          },
+          "50": {
+            "baseline_keep": 0.06641381543401219,
+            "model": 0.10807680809050878,
+            "passed": true
+          }
+        }
+      },
+      "uniform": {
+        "passed": true,
+        "per_level": {
+          "10": {
+            "baseline_keep": 0.6108153592400668,
+            "model": 0.6422771520131278,
+            "passed": true
+          },
+          "100": {
+            "baseline_keep": 0.027107914403179955,
+            "model": 0.08215816114765054,
+            "passed": true
+          },
+          "25": {
+            "baseline_keep": 0.26791930554305105,
+            "model": 0.2851133310163269,
+            "passed": true
+          },
+          "350": {
+            "baseline_keep": 0.026887455849388068,
+            "model": 0.0755474643911195,
+            "passed": true
+          },
+          "4": {
+            "baseline_keep": 0.8273422653990923,
+            "model": 0.8436794400086964,
+            "passed": true
+          },
+          "50": {
+            "baseline_keep": 0.07092604796964401,
+            "model": 0.09766631900601691,
+            "passed": true
+          }
+        }
+      }
+    }
+  },
+  "recovers_better_at_light_than_heavy": {
+    "passed": true,
+    "per_cell": {
+      "local|local": {
+        "heavy": 0.08104833826944499,
+        "light": 0.8510555971111701,
+        "passed": true
+      },
+      "local|uniform": {
+        "heavy": 0.07838127967646047,
+        "light": 0.8159940160164288,
+        "passed": true
+      },
+      "uniform|local": {
+        "heavy": 0.0755474643911195,
+        "light": 0.8267826610419297,
+        "passed": true
+      },
+      "uniform|uniform": {
+        "heavy": 0.0755474643911195,
+        "light": 0.8436794400086964,
+        "passed": true
+      }
+    }
+  },
+  "t0_copy_accuracy": {
+    "note": "干净输入下模型至少应能复制输入；远低于 1 说明模型没有学会看输入。",
+    "passed": true,
+    "threshold": 0.99,
+    "value": {
+      "local": 1.0,
+      "uniform": 1.0
+    }
+  }
+}

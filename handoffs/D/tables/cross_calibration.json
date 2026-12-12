@@ -1,0 +1,90 @@
+{
+  "mapping": {
+    "0": 0,
+    "10": 10,
+    "100": 310,
+    "25": 30,
+    "350": 310,
+    "4": 4,
+    "50": 140
+  },
+  "note": "映射只在验证集上确定；残差大的档位不得用于强制的优劣结论。",
+  "per_level": [
+    {
+      "distance": 0.0,
+      "local_t": 0,
+      "residual": {
+        "changed_fraction": 0.0,
+        "direction_damage": 0.0,
+        "mean_abs_shift": 0.0
+      },
+      "uniform_t": 0
+    },
+    {
+      "distance": 0.005966635661266345,
+      "local_t": 4,
+      "residual": {
+        "changed_fraction": -0.005841231540657632,
+        "direction_damage": -0.08641661957564699,
+        "mean_abs_shift": -7.914605110336818
+      },
+      "uniform_t": 4
+    },
+    {
+      "distance": 0.013877098559606171,
+      "local_t": 10,
+      "residual": {
+        "changed_fraction": -0.013585435813585844,
+        "direction_damage": -0.17528597101517493,
+        "mean_abs_shift": -7.455945951067903
+      },
+      "uniform_t": 10
+    },
+    {
+      "distance": 0.024627720563529576,
+      "local_t": 30,
+      "residual": {
+        "changed_fraction": -0.02411010597882901,
+        "direction_damage": -0.16802662365371462,
+        "mean_abs_shift": -6.9703232575230984
+      },
+      "uniform_t": 25
+    },
+    {
+      "distance": 0.0024694260490584208,
+      "local_t": 140,
+      "residual": {
+        "changed_fraction": 0.002417524739900201,
+        "direction_damage": -0.039384393577174714,
+        "mean_abs_shift": -2.0942813162512914
+      },
+      "uniform_t": 50
+    },
+    {
+      "distance": 0.0,
+      "local_t": 310,
+      "residual": {
+        "changed_fraction": 0.0,
+        "direction_damage": -0.007701140323091549,
+        "mean_abs_shift": -0.14134083733281422
+      },
+      "uniform_t": 100
+    },
+    {
+      "distance": 0.003114234088358314,
+      "local_t": 310,
+      "residual": {
+        "changed_fraction": -0.0030487804878048808,
+        "direction_damage": -0.007701140323091549,
+        "mean_abs_shift": -0.11703513944390131
+      },
+      "uniform_t": 350
+    }
+  ],
+  "stat_scales": {
+    "changed_fraction": [
+      0.0,
+      0.9789824404022553
+    ]
+  }
+}
